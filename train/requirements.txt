@@ -1,0 +1,11 @@
+# Training only (train.py, merge.py). prepare_data.py and eval_tools.py need just Python 3.10+.
+# Install a CUDA build of torch first if pip picks the wrong one: https://pytorch.org/get-started/locally/
+# Versions below were checked together with a CPU smoke test (train -> merge).
+torch>=2.15,<3
+transformers>=5.26,<6
+peft>=0.22,<0.23
+trl>=1.19,<2
+datasets>=5.2,<6
+accelerate>=1.16,<2
+bitsandbytes>=0.50,<0.51; sys_platform == "linux" or sys_platform == "win32"
+pyyaml>=6,<7
