@@ -1,7 +1,0 @@
-node_modules/
-__pycache__/
-.venv/
-*.log
-train/out/
-models/*.gguf
-.DS_Store
