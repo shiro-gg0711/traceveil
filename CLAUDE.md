@@ -12,8 +12,8 @@ Full spec: `SPEC.md` (read it before changing scope, schemas, or checks).
 
 ## Status
 
-Phase 1 = `SPEC.md` + this file. `package.json` and the scripts below are the contract for Phase 2;
-create them exactly with these names. If a command here does not exist yet, add it — do not invent another name.
+MVP implemented (CLI + API + viewer). The scripts below are the contract; if one is missing, add it with
+exactly this name — do not invent another. Real-site smoke results: `docs/smoke.md`.
 
 ## Setup
 

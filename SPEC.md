@@ -194,11 +194,19 @@ ratios as 0–1 floats unless named `*Ratio` for a quotient (e.g. `jumpRatio = 3
     "radii": [{ "px": 0, "usageRatio": 0.7 }, { "px": 6, "usageRatio": 0.3 }],
     "borderWidths": [1],
     "borderUsageRatio": 0.12,
-    "shadowCount": 1
+    "shadowCount": 1,
+    "shadows": ["rgba(0, 0, 0, 0.08) 0px 1px 2px 0px"]   // ≤ 4 most used, transparent layers dropped
   },
   "layout": {
     "contentMaxWidth": 1200,
     "measureChars": 68
+  },
+  "slop": {                        // page-level metrics read by antiSlop[].metric
+    "purpleGradientAreaRatio": 0,
+    "uniformRadiusRatio": 0,       // share of rounded elements on one radius >= 12px (0 if < 3 rounded)
+    "centeredTextRatio": 0.1,
+    "emojiIconCount": 0,
+    "defaultFontPrimary": 0        // 1 if the body family is Inter/system-ui/Arial/…
   },
   "antiSlop": [
     {
@@ -216,9 +224,14 @@ ratios as 0–1 floats unless named `*Ratio` for a quotient (e.g. `jumpRatio = 3
 ```
 
 `CritiqueReport` (`report.json`) — summary fields: `runId`, `targetUrl`, `dnaPath`, `dnaHash`, `verdict`
-(`pass|fail`), `score`, `counts {error, warn}`, `delta {fixed, new, remaining}` (vs previous run on the same
-URL+DNA), `measured` (same shape as the DNA metrics, for the target), `violations[]`
-(`id, check, severity, selector, snippet, property, actual, expected, token, fix, rect, crop`), `images[]`.
+(`pass|fail`), `score`, `counts {error, warn}`, `delta {previousRunId, fixed, new, remaining}` (vs previous
+run on the same URL+DNA; `remaining` = current violation count), `measured` (same shape as the DNA metrics, for
+the target), `violations[]` (`id, check, severity, selector, snippet, property, actual, expected, token, fix,
+order, rect, crop`), `images[]` (`kind: target|ref|side-by-side|violation`, `path`).
+
+Implementation notes (Phase 2): Anti-Slop severities are `error` for gradient-purple, flat-hierarchy and
+emoji-icons, `warn` for the rest; radius-uniform fails at a ≥ 0.9 share. Accent area below 0.5% of the page never
+fails `color.accent-area`. Colors in `oklab()/oklch()` (as Chromium reports them) are converted to sRGB.
 
 ## 6. Architecture
 

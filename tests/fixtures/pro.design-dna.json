@@ -1,0 +1,190 @@
+{
+  "color": {
+    "palette": [
+      {
+        "hex": "#fbfaf7",
+        "role": "background",
+        "areaRatio": 0.9639,
+        "usageCount": 6
+      },
+      {
+        "hex": "#1a1a1a",
+        "role": "text",
+        "areaRatio": 0.0117,
+        "usageCount": 13
+      },
+      {
+        "hex": "#d9d6cf",
+        "role": "border",
+        "areaRatio": 0.007,
+        "usageCount": 7
+      },
+      {
+        "hex": "#4a4a48",
+        "role": "text",
+        "areaRatio": 0.0031,
+        "usageCount": 5
+      },
+      {
+        "hex": "#c2410c",
+        "role": "accent",
+        "areaRatio": 0.0036,
+        "usageCount": 1
+      }
+    ],
+    "neutralAreaRatio": 0.9964,
+    "accentAreaRatio": 0.0036,
+    "accentHueCount": 1
+  },
+  "typography": {
+    "families": [
+      {
+        "family": "Source Serif Pro",
+        "role": "body",
+        "usageRatio": 1
+      }
+    ],
+    "scale": [
+      14,
+      16,
+      24,
+      40,
+      64
+    ],
+    "bodySize": 16,
+    "h1Size": 64,
+    "jumpRatio": 4,
+    "scaleRatio": 1.462,
+    "weights": [
+      400,
+      600
+    ],
+    "lineHeight": {
+      "body": 1.5,
+      "heading": 1.27
+    },
+    "headingLetterSpacingEm": 0
+  },
+  "spacing": {
+    "baseUnit": 8,
+    "scale": [
+      8,
+      16,
+      24,
+      32,
+      48,
+      96
+    ],
+    "onGridRatio": 1,
+    "sectionGapMedian": 96
+  },
+  "shape": {
+    "radii": [
+      {
+        "px": 0,
+        "usageRatio": 0.5
+      },
+      {
+        "px": 4,
+        "usageRatio": 0.5
+      }
+    ],
+    "borderWidths": [
+      1
+    ],
+    "borderUsageRatio": 0.875,
+    "shadowCount": 0,
+    "shadows": []
+  },
+  "layout": {
+    "contentMaxWidth": 1104,
+    "measureChars": 56.4
+  },
+  "slop": {
+    "purpleGradientAreaRatio": 0,
+    "uniformRadiusRatio": 0,
+    "centeredTextRatio": 0,
+    "emojiIconCount": 0,
+    "defaultFontPrimary": 0
+  },
+  "schemaVersion": 1,
+  "source": {
+    "url": "https://fixture.test/pro.html",
+    "capturedAt": "2026-12-12T00:00:00.000Z",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "pageHeight": 1638,
+    "screenshotTiles": [
+      "shots/ref-01.png",
+      "shots/ref-02.png"
+    ]
+  },
+  "antiSlop": [
+    {
+      "id": "slop.gradient-purple",
+      "description": "No linear-gradient with a stop hue in 250-300deg (OKLCH) covering more than 5% of the page",
+      "metric": "slop.purpleGradientAreaRatio",
+      "op": "<=",
+      "value": 0.05,
+      "severity": "error",
+      "origin": "default"
+    },
+    {
+      "id": "slop.radius-uniform",
+      "description": "Rounded elements must not all share one radius >= 12px (share must stay < 0.9)",
+      "metric": "slop.uniformRadiusRatio",
+      "op": "<",
+      "value": 0.9,
+      "severity": "warn",
+      "origin": "default"
+    },
+    {
+      "id": "slop.center-everything",
+      "description": "At most 60% of text blocks may use text-align: center",
+      "metric": "slop.centeredTextRatio",
+      "op": "<=",
+      "value": 0.6,
+      "severity": "warn",
+      "origin": "default"
+    },
+    {
+      "id": "slop.shadow-soup",
+      "description": "At most 2 distinct box-shadow values",
+      "metric": "shape.shadowCount",
+      "op": "<=",
+      "value": 2,
+      "severity": "warn",
+      "origin": "default"
+    },
+    {
+      "id": "slop.flat-hierarchy",
+      "description": "h1/body font-size jump ratio must be >= 2.0",
+      "metric": "typography.jumpRatio",
+      "op": ">=",
+      "value": 2,
+      "severity": "error",
+      "origin": "default"
+    },
+    {
+      "id": "slop.emoji-icons",
+      "description": "No emoji characters used as icons in headings or buttons",
+      "metric": "slop.emojiIconCount",
+      "op": "<=",
+      "value": 0,
+      "severity": "error",
+      "origin": "default"
+    },
+    {
+      "id": "slop.default-font",
+      "description": "Primary body family must not be only a system default (Inter, system-ui, Arial)",
+      "metric": "slop.defaultFontPrimary",
+      "op": "==",
+      "value": 0,
+      "severity": "warn",
+      "origin": "default"
+    }
+  ],
+  "notes": []
+}
