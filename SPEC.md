@@ -1,0 +1,270 @@
+# Design DNA Studio — SPEC (Phase 1)
+
+> Status: Draft v0.1 (2026-12-12). Phase 1 = this spec + `CLAUDE.md`. Implementation starts in Phase 2.
+
+## 1. Goal
+
+Extract **quantitative** design rules ("Design DNA") from professional reference websites with Playwright,
+compile them into Anti-Slop design tokens and `.claude/rules/` files, and critique generated pages against
+them. The critique output (screenshots + diff report) is designed to be **read directly by Claude Code**
+so it can run a fix loop on its own: `critique → read report & images → edit code → critique again`.
+
+Principle: no aesthetic adjectives ("modern", "clean"). Every rule is a number with a tolerance, or an
+explicit negative constraint that a script can check.
+
+## 2. Decisions (from Q&A, 2026-12-12)
+
+| # | Topic | Decision | Rationale / trade-off |
+|---|-------|----------|----------------------|
+| 1 | Reference input | **Public URLs only** | Real DOM + computed styles give exact px values. Local HTML is a cheap later add (`file://`). Screenshots alone cannot yield exact px. |
+| 2 | Visual critique | **Deterministic diff report + screenshots + VLM prompt file. No API calls.** | Zero cost, reproducible, testable. Claude Code itself is the "eye" in the loop. Claude API auto-critique is Phase 2+. |
+| 3 | Outputs | **`design-dna.json`, `tokens.css`, `.claude/rules/design.md`** | Minimal surface. Tailwind preset / MCP server are out of scope. |
+| 4 | MVP priority | **Thin vertical slice: extract → compile → critique (localhost)** | Every DoD item is runnable end-to-end. |
+| 5 | Entry point | **CLI + HTTP API are the core; React UI is a thin read-only viewer** | CLI exit codes make it usable from scripts, hooks, and Claude Code. |
+
+## 3. MVP scope
+
+### 3.1 CLI (`npm run dna -- <command>`)
+
+| Command | Input | Output | Exit code |
+|---------|-------|--------|-----------|
+| `extract <url> --name <ref>` | public URL | `.dna/refs/<ref>/design-dna.json`, `.dna/refs/<ref>/shots/*.png` | 0 ok / 2 error |
+| `compile <dna.json> --out <dir>` | DNA file | `<dir>/tokens.css`, `<dir>/.claude/rules/design.md` | 0 ok / 2 error |
+| `critique <url> --dna <dna.json>` | localhost (or any) URL | `.dna/runs/<runId>/` (see 3.3) and `.dna/runs/latest.json` | 0 pass / 1 error-severity violations / 2 tool error |
+
+Common flags: `--viewport 1440x900` (default), `--json` (print machine-readable summary to stdout).
+Extraction runs at one viewport in MVP (desktop 1440×900); mobile viewport is out of scope.
+
+### 3.2 Extraction (ruler)
+
+Collected from all **visible** elements (`display != none`, `visibility != hidden`, non-zero rect, in page
+after scrolling once to bottom to trigger lazy content). Fonts are awaited (`document.fonts.ready`) and
+animations are disabled before measuring.
+
+| Dimension | Metric | How |
+|-----------|--------|-----|
+| Color | palette (≤ 12 clusters), per-color **area ratio**, role (`background/surface/text/accent/border`) | Pixel histogram of full-page screenshot, clustered in OKLab (ΔE2000 ≤ 5 merged); role from computed-style usage |
+| Color | neutral vs accent area ratio, accent hue count | Accent = chroma > 0.08 in OKLCH |
+| Typography | font families + usage ratio, size scale (distinct px), body size, h1 size, **jump ratio `h1/body`**, fitted scale ratio, weights, line-heights (body/heading), heading letter-spacing | Computed styles of text-bearing elements, weighted by text length |
+| Spacing | base unit (GCD-like fit: 4 or 8 or detected), spacing scale, **on-grid ratio**, median section gap | margin/padding/gap values; section = direct children of `main`/`body` with height > 200px |
+| Shape | radius set + usage ratio, border widths, border usage ratio, shadow distinct count | Computed styles |
+| Layout | content max-width, median text measure (chars/line) | Widest text container; `width / avg char width` |
+
+### 3.3 Critique output (designed for Claude Code)
+
+`.dna/runs/<runId>/` (runId = `YYYYMMDD-HHmmss`):
+
+```
+report.md            # human/LLM-readable; first ~40 lines are enough to act on
+report.json          # same content, Zod-validated (CritiqueReport)
+critique-prompt.md   # VLM prompt: rules + which images to compare + what to look for
+shots/
+  target-01.png …    # full-page target, tiled, each tile ≤ 1440×1568 px
+  ref-01.png …       # reference tiles at same viewport (copied from extract)
+  side-by-side-01.png  # ref | target, same tile index
+  v-<id>.png         # crop per violation (top 10 by severity), element outlined in red
+```
+
+Rules that make the loop work:
+
+1. **`report.md` starts with the verdict**: `PASS` / `FAIL`, score (0–100), counts by severity, and a
+   delta vs the previous run (`fixed / new / remaining`).
+2. **Every violation is actionable**: stable `id` (hash of check + selector), `check`, `severity`,
+   CSS `selector`, text snippet (≤ 40 chars), `property`, `actual`, `expected` (token name + value),
+   and a one-line `fix` (e.g. `font-size: 15px → var(--font-size-base) (16px)`).
+3. **Image paths are relative to the repo root** so Claude Code can open them with its Read tool.
+   Tiles are capped at 1568 px on the long edge to avoid downscaling.
+4. **Deterministic**: same page + same DNA → identical `report.json` except `runId`/timestamps.
+   Violations sorted by severity, then document order.
+5. **Bounded output**: at most 50 violations listed in `report.md` (rest summarized by check), so the
+   report fits in context.
+6. Exit code 1 only for `error` severity; `warn` never fails the run.
+
+Loop protocol (documented in generated `.claude/rules/design.md`):
+`npm run dna -- critique <url> --dna <file>` → read `report.md` → open `side-by-side-*.png` and `v-*.png`
+→ fix → rerun. Stop when exit code is 0, or when `remaining` does not decrease for 3 consecutive runs
+(then report to the user instead of looping).
+
+### 3.4 Deterministic checks (MVP)
+
+| Check id | Fails when (default tolerance) | Severity |
+|----------|-------------------------------|----------|
+| `color.off-palette` | element color/background ΔE2000 > 5 from every DNA palette color | error |
+| `color.accent-area` | accent area ratio > DNA value × 1.5 | error |
+| `color.accent-hues` | distinct accent hues > DNA count + 1 | warn |
+| `type.off-scale` | font-size not in DNA scale (± 0.5px) | error |
+| `type.jump-ratio` | `h1/body` < DNA ratio × 0.8 | error |
+| `type.family-count` | distinct families > DNA count | error |
+| `space.off-grid` | margin/padding/gap not a multiple of base unit (values ≤ 2px ignored) | warn |
+| `space.on-grid-ratio` | page on-grid ratio < DNA ratio − 0.1 | error |
+| `shape.radius-set` | radius not in DNA set (± 1px) | warn |
+| `shape.shadow-variants` | distinct shadows > DNA count + 1 | warn |
+| `layout.measure` | median text measure outside 45–90 chars or > DNA × 1.2 | warn |
+| `slop.*` | any Anti-Slop constraint in `antiSlop[]` violated | per constraint |
+
+Score = `100 − Σ(error × 5) − Σ(warn × 1)`, floored at 0.
+
+### 3.5 Anti-Slop defaults
+
+Merged into every DNA unless the reference itself measurably uses the pattern (then dropped with a note):
+
+- `slop.gradient-purple`: no `linear-gradient` with any stop hue in 250–300° (OKLCH) on area > 5%.
+- `slop.radius-uniform`: not every rounded element has the same radius ≥ 12px.
+- `slop.center-everything`: ≤ 60% of text blocks have `text-align: center`.
+- `slop.shadow-soup`: ≤ 2 distinct `box-shadow` values.
+- `slop.flat-hierarchy`: `h1/body` jump ratio ≥ 2.0.
+- `slop.emoji-icons`: no emoji characters used as icons in headings/buttons.
+- `slop.default-font`: primary family is not only a system default (`Inter`, `system-ui`, `Arial`) unless the reference uses it.
+
+### 3.6 Compile outputs
+
+- `tokens.css`: `:root` custom properties: `--color-*` (role-named), `--font-family-*`, `--font-size-*`
+  (scale steps), `--line-height-*`, `--space-*` (multiples of base), `--radius-*`, `--shadow-*`,
+  `--measure`, `--content-max-width`. Header comment links the source DNA file and hash.
+- `.claude/rules/design.md`: < 120 lines. Sections: hard rules (numbers + tolerances), Anti-Slop "never"
+  list, token usage ("use `var(--…)`, never raw px/hex"), and the critique loop protocol from 3.3.
+
+### 3.7 HTTP API + viewer
+
+- Hono server on `127.0.0.1:4317` (localhost only). Endpoints: `GET /api/refs`, `GET /api/refs/:name`,
+  `GET /api/runs`, `GET /api/runs/:runId`, `POST /api/extract`, `POST /api/critique`, static files under `.dna/`.
+- React viewer (Vite): ref list, DNA summary (palette swatches with area %, type scale, spacing scale),
+  run list, run detail (verdict, violations table, side-by-side images). Read-only except "Run" buttons
+  that call the same core functions as the CLI.
+
+### 3.8 Storage & secrets
+
+- All data under `.dna/` (gitignored). JSON + PNG only; no database.
+- No API keys are needed in MVP. `.env.local` is reserved for Phase 2 (Claude API); never committed,
+  never logged. `.env.example` lists names only.
+
+## 4. Out of scope (MVP)
+
+- Local HTML / screenshot input; authenticated or bot-protected pages.
+- Claude API (or any VLM) auto-critique; image similarity metrics (SSIM etc.).
+- Tailwind preset, Figma, MCP server.
+- Multiple viewports / responsive DNA; dark mode; motion/animation DNA.
+- Merging multiple references into one DNA.
+- Mapping violations back to source files (selector + snippet only).
+- Editing DNA in the UI; auth; multi-user; deployment.
+
+## 5. Data model: `design-dna.json`
+
+Source of truth is the Zod schema in `src/core/schema.ts`; this is its contract. Units: px for lengths,
+ratios as 0–1 floats unless named `*Ratio` for a quotient (e.g. `jumpRatio = 3.2`). Colors as `#rrggbb`.
+
+```jsonc
+{
+  "schemaVersion": 1,
+  "source": {
+    "url": "https://example.com/",
+    "capturedAt": "2026-12-12T19:30:00Z",
+    "viewport": { "width": 1440, "height": 900 },
+    "pageHeight": 6120,
+    "screenshotTiles": ["shots/ref-01.png", "shots/ref-02.png"]
+  },
+  "color": {
+    "palette": [
+      { "hex": "#0a0a0a", "role": "text",       "areaRatio": 0.06, "usageCount": 412 },
+      { "hex": "#ffffff", "role": "background", "areaRatio": 0.78, "usageCount": 88 },
+      { "hex": "#ff5a1f", "role": "accent",     "areaRatio": 0.02, "usageCount": 14 }
+    ],
+    "neutralAreaRatio": 0.95,
+    "accentAreaRatio": 0.02,
+    "accentHueCount": 1
+  },
+  "typography": {
+    "families": [{ "family": "Söhne", "role": "body", "usageRatio": 0.82 }],
+    "scale": [13, 15, 18, 24, 40, 64],
+    "bodySize": 15,
+    "h1Size": 64,
+    "jumpRatio": 4.27,
+    "scaleRatio": 1.33,
+    "weights": [400, 500, 700],
+    "lineHeight": { "body": 1.55, "heading": 1.05 },
+    "headingLetterSpacingEm": -0.02
+  },
+  "spacing": {
+    "baseUnit": 8,
+    "scale": [4, 8, 16, 24, 32, 48, 96],
+    "onGridRatio": 0.91,
+    "sectionGapMedian": 128
+  },
+  "shape": {
+    "radii": [{ "px": 0, "usageRatio": 0.7 }, { "px": 6, "usageRatio": 0.3 }],
+    "borderWidths": [1],
+    "borderUsageRatio": 0.12,
+    "shadowCount": 1
+  },
+  "layout": {
+    "contentMaxWidth": 1200,
+    "measureChars": 68
+  },
+  "antiSlop": [
+    {
+      "id": "slop.flat-hierarchy",
+      "description": "h1/body jump ratio must be >= 2.0",
+      "metric": "typography.jumpRatio",
+      "op": ">=",
+      "value": 2.0,
+      "severity": "error",
+      "origin": "default"          // "default" | "derived" (from this reference)
+    }
+  ],
+  "notes": ["slop.default-font dropped: reference uses Inter"]
+}
+```
+
+`CritiqueReport` (`report.json`) — summary fields: `runId`, `targetUrl`, `dnaPath`, `dnaHash`, `verdict`
+(`pass|fail`), `score`, `counts {error, warn}`, `delta {fixed, new, remaining}` (vs previous run on the same
+URL+DNA), `measured` (same shape as the DNA metrics, for the target), `violations[]`
+(`id, check, severity, selector, snippet, property, actual, expected, token, fix, rect, crop`), `images[]`.
+
+## 6. Architecture
+
+Single npm package, no monorepo.
+
+```
+src/
+  core/      schema.ts (Zod), color.ts (OKLab/ΔE2000), stats.ts   ← pure, unit-tested
+  extract/   browser.ts (Playwright session), collect.ts (in-page script), analyze/*.ts
+  compile/   tokens-css.ts, rules-md.ts
+  critique/  checks/*.ts, report-md.ts, images.ts
+  cli.ts     command parsing → core functions
+  server/    Hono app
+web/         Vite + React viewer
+tests/       unit (*.test.ts)
+e2e/         fixtures/*.html + *.e2e.test.ts (Playwright against local static server)
+```
+
+Analyzers and checks are **pure functions** over collected data (`CollectedPage` JSON), so they are
+unit-tested without a browser. Only `extract/browser.ts` and `collect.ts` touch Playwright.
+
+Dependencies (intended, keep to this list): `playwright`, `zod`, `hono`, `@hono/node-server`, `pngjs`,
+`react`, `react-dom`, `vite`, `@vitejs/plugin-react`, `typescript`, `tsx`, `vitest`, `@biomejs/biome`.
+
+## 7. Definition of Done
+
+### Phase 1 (this PR)
+- [x] `SPEC.md` defines MVP scope, out of scope, `design-dna.json` model, and DoD.
+- [x] `CLAUDE.md` (< 200 lines) defines exact build / typecheck / unit test / Playwright commands.
+
+### MVP (Phase 2+)
+1. `npm run verify` (lint + typecheck + unit + e2e) passes locally and in CI (GitHub Actions, ubuntu).
+2. Zod: every written `design-dna.json` and `report.json` is parsed by its schema before write; tests
+   assert invalid shapes are rejected.
+3. Unit tests cover ΔE2000 (against published reference pairs), palette clustering, scale/base-unit
+   fitting, every check in 3.4, and both compilers (snapshot of `tokens.css` / `design.md`).
+4. E2E fixtures (offline, served from `e2e/fixtures/`):
+   - `pro.html` → `extract` produces DNA with `jumpRatio` within ±0.05 and `baseUnit` = 8 (known values).
+   - `critique pro.html --dna <pro DNA>` → exit 0, 0 errors.
+   - `slop.html` (purple gradient, uniform 16px radii, centered text, 4 shadows, h1/body = 1.5) →
+     exit 1 and reports at least `slop.gradient-purple`, `slop.radius-uniform`, `slop.shadow-soup`,
+     `slop.flat-hierarchy`, `type.jump-ratio`.
+   - Running `critique` twice on unchanged input gives identical `report.json` (ignoring run metadata).
+   - Delta: fixing one violation in a copy of `slop.html` yields `fixed ≥ 1`.
+5. Image outputs exist, are referenced by relative path in `report.md`, and no tile exceeds 1568 px.
+6. One manual smoke run against a real public URL documented in `docs/smoke.md` (URL, DNA summary, timing).
+7. Loop dogfood: Claude Code fixes `slop.html` copy to exit 0 using only `report.md` + images, ≤ 5 runs.
+8. `compile` output: every `tokens.css` custom property resolves to a non-empty computed value when
+   loaded in Chromium (e2e), and `design.md` < 120 lines.
