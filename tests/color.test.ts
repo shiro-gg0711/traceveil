@@ -49,9 +49,19 @@ describe('parseCssColor', () => {
     expect(parseCssColor('#fff')).toEqual({ r: 255, g: 255, b: 255, a: 1 });
     expect(parseCssColor('color(srgb 1 0 0)')).toEqual({ r: 255, g: 0, b: 0, a: 1 });
   });
+  it('parses oklab()/oklch() (Chromium returns them for modern color syntaxes)', () => {
+    const white = parseCssColor('oklab(1 0 0)');
+    expect(white && rgbToHex(white)).toBe('#ffffff');
+    const c = parseCssColor('oklch(0.7 0.1 200 / 0.5)');
+    expect(c?.a).toBe(0.5);
+    const back = c && rgbToOklch(c);
+    expect(back?.L).toBeCloseTo(0.7, 2);
+    expect(back?.C).toBeCloseTo(0.1, 2);
+    expect(back?.h).toBeCloseTo(200, 0);
+  });
   it('returns null for transparent or unsupported values', () => {
     expect(parseCssColor('transparent')).toBeNull();
-    expect(parseCssColor('oklch(0.5 0.1 200)')).toBeNull();
+    expect(parseCssColor('lab(50 20 20)')).toBeNull();
   });
   it('extracts gradient stop colors', () => {
     const colors = extractCssColors('linear-gradient(135deg, rgb(124, 58, 237) 0%, rgb(99, 102, 241) 100%)');

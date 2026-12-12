@@ -1,11 +1,25 @@
-import { parseCssColor } from '../../core/color.js';
+import { extractCssColors, parseCssColor } from '../../core/color.js';
 import type { CollectedElement, CollectedPage } from '../../core/schema.js';
 import { round, snapHalf } from '../../core/stats.js';
 
 /** Radius value used for percentage radii (pills / circles). */
 export const PILL_RADIUS = 9999;
 
-export const hasShadow = (e: CollectedElement) => e.boxShadow !== '' && e.boxShadow !== 'none';
+/**
+ * Drop fully transparent layers (utility CSS often stacks `rgba(0, 0, 0, 0) 0px 0px 0px 0px` placeholders).
+ * Returns 'none' when nothing visible remains.
+ */
+export function normalizeShadow(value: string): string {
+  if (!value || value === 'none') return 'none';
+  const layers = value.split(/,(?![^(]*\))/).map((l) => l.trim());
+  const visible = layers.filter((layer) => {
+    const colors = extractCssColors(layer);
+    return colors.length === 0 || colors.some((c) => c.a > 0);
+  });
+  return visible.length ? visible.join(', ') : 'none';
+}
+
+export const hasShadow = (e: CollectedElement) => normalizeShadow(e.boxShadow) !== 'none';
 export const hasBorder = (e: CollectedElement) => e.borderWidth.some((w) => w > 0);
 
 /** Elements with a visible box: a background, a border, or a shadow. */
@@ -35,8 +49,10 @@ export function analyzeShape(page: CollectedPage) {
     ...new Set(boxed.flatMap((e) => e.borderWidth.filter((w) => w > 0).map(snapHalf))),
   ].sort((a, b) => a - b);
   const shadowCount = new Map<string, number>();
-  for (const e of boxed)
-    if (hasShadow(e)) shadowCount.set(e.boxShadow, (shadowCount.get(e.boxShadow) ?? 0) + 1);
+  for (const e of boxed) {
+    const s = normalizeShadow(e.boxShadow);
+    if (s !== 'none') shadowCount.set(s, (shadowCount.get(s) ?? 0) + 1);
+  }
   const shadows = [...shadowCount.entries()]
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
     .map(([s]) => s);

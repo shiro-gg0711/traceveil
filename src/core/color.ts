@@ -62,6 +62,31 @@ export function parseCssColor(input: string): Rgba | null {
     if ([r, g, b, alpha].some((v) => Number.isNaN(v))) return null;
     return { r, g, b, a: alpha };
   }
+  m = /^(oklab|oklch)\(([^)]+)\)$/.exec(s);
+  if (m?.[1] && m[2]) {
+    const parts = m[2].split(/[\s/]+/).filter(Boolean);
+    const n = (p: string | undefined, pctScale = 1) =>
+      p === undefined || p === 'none'
+        ? 0
+        : p.endsWith('%')
+          ? (Number.parseFloat(p) / 100) * pctScale
+          : Number.parseFloat(p);
+    const L = n(parts[0]);
+    let a: number;
+    let b: number;
+    if (m[1] === 'oklab') {
+      a = n(parts[1], 0.4);
+      b = n(parts[2], 0.4);
+    } else {
+      const C = n(parts[1], 0.4);
+      const h = (n(parts[2]) * Math.PI) / 180;
+      a = C * Math.cos(h);
+      b = C * Math.sin(h);
+    }
+    const alpha = parts[3] === undefined ? 1 : n(parts[3]);
+    if ([L, a, b, alpha].some((v) => Number.isNaN(v))) return null;
+    return { ...oklabToRgb({ L, a, b }), a: alpha };
+  }
   m = /^color\(srgb\s+([^)]+)\)$/.exec(s);
   if (m?.[1]) {
     const parts = m[1]
@@ -74,10 +99,27 @@ export function parseCssColor(input: string): Rgba | null {
   return null;
 }
 
+const fromLinear = (v: number) => 255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055);
+
+/** OKLab → sRGB (clamped to the gamut). */
+export function oklabToRgb({ L, a, b }: Lab): Rgb {
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  const ch = (v: number) => Math.max(0, Math.min(255, fromLinear(v)));
+  return {
+    r: ch(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s),
+    g: ch(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),
+    b: ch(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s),
+  };
+}
+
 /** Extract every color literal inside a CSS value (e.g. a computed `background-image` gradient). */
 export function extractCssColors(value: string): Rgba[] {
   const out: Rgba[] = [];
-  for (const m of value.matchAll(/rgba?\([^)]*\)|color\(srgb[^)]*\)|#[0-9a-f]{6}\b/gi)) {
+  for (const m of value.matchAll(
+    /rgba?\([^)]*\)|okl(?:ab|ch)\([^)]*\)|color\(srgb[^)]*\)|#[0-9a-f]{6}\b/gi,
+  )) {
     const c = parseCssColor(m[0]);
     if (c) out.push(c);
   }

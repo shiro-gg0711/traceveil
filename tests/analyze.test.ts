@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DesignDna } from '../src/core/schema.js';
 import { analyzeColor } from '../src/extract/analyze/color.js';
 import { analyzePage, buildDna } from '../src/extract/analyze/index.js';
+import { normalizeShadow } from '../src/extract/analyze/shape.js';
 import { deriveAntiSlop } from '../src/extract/analyze/slop.js';
 import { analyzeSpacing } from '../src/extract/analyze/spacing.js';
 import { analyzeTypography } from '../src/extract/analyze/typography.js';
@@ -65,6 +66,18 @@ describe('analyzers', () => {
     const { antiSlop, notes } = deriveAntiSlop(analyzePage(ref));
     expect(antiSlop.some((a) => a.id === 'slop.default-font')).toBe(false);
     expect(notes[0]).toMatch(/^slop\.default-font dropped/);
+  });
+});
+
+describe('normalizeShadow', () => {
+  it('drops transparent placeholder layers', () => {
+    expect(normalizeShadow('rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px')).toBe(
+      'none',
+    );
+    expect(
+      normalizeShadow('rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgb(233, 237, 240) 0px 0px 0px 1px inset'),
+    ).toBe('rgb(233, 237, 240) 0px 0px 0px 1px inset');
+    expect(normalizeShadow('none')).toBe('none');
   });
 });
 
