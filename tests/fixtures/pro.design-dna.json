@@ -44,12 +44,21 @@
         "usageRatio": 1
       }
     ],
-    "scale": [14, 16, 24, 40, 64],
+    "scale": [
+      14,
+      16,
+      24,
+      40,
+      64
+    ],
     "bodySize": 16,
     "h1Size": 64,
     "jumpRatio": 4,
     "scaleRatio": 1.462,
-    "weights": [400, 600],
+    "weights": [
+      400,
+      600
+    ],
     "lineHeight": {
       "body": 1.5,
       "heading": 1.27
@@ -58,7 +67,14 @@
   },
   "spacing": {
     "baseUnit": 8,
-    "scale": [8, 16, 24, 32, 48, 96],
+    "scale": [
+      8,
+      16,
+      24,
+      32,
+      48,
+      96
+    ],
     "onGridRatio": 1,
     "sectionGapMedian": 96
   },
@@ -73,7 +89,9 @@
         "usageRatio": 0.5
       }
     ],
-    "borderWidths": [1],
+    "borderWidths": [
+      1
+    ],
     "borderUsageRatio": 0.875,
     "shadowCount": 0,
     "shadows": []
@@ -98,7 +116,10 @@
       "height": 900
     },
     "pageHeight": 1638,
-    "screenshotTiles": ["shots/ref-01.png", "shots/ref-02.png"]
+    "screenshotTiles": [
+      "shots/ref-01.png",
+      "shots/ref-02.png"
+    ]
   },
   "antiSlop": [
     {

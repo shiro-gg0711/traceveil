@@ -82,7 +82,8 @@ export const COLLECT_SCRIPT = String.raw`(() => {
     if (cs.display === 'none' || cs.visibility === 'hidden' || cs.visibility === 'collapse' || num(cs.opacity) === 0) continue;
     const r = el.getBoundingClientRect();
     const isRoot = el === document.documentElement || el === document.body;
-    if (!isRoot && (r.width <= 0 || r.height <= 0)) continue;
+    if (!isRoot && (r.width < 2 || r.height < 2)) continue; // includes 1px "sr-only" helpers
+    if (!isRoot && cs.clip && cs.clip !== 'auto' && /rect\(0(px)?,? 0(px)?/.test(cs.clip)) continue;
 
     const heading = /^h[1-6]$/.test(tag) ? Number(tag[1]) : 0;
     const bg = cs.backgroundColor;
@@ -99,6 +100,14 @@ export const COLLECT_SCRIPT = String.raw`(() => {
       const pcs = getComputedStyle(parent);
       const inner = parent.clientWidth - num(pcs.paddingLeft) - num(pcs.paddingRight);
       if (Math.abs((inner - r.width) / 2 - margin[1]) < 1.5) { margin[1] = 0; margin[3] = 0; }
+    }
+    // Vertical auto margins (centering inside flex/grid parents) are layout, not spacing decisions.
+    if (parent && margin[0] > 0 && Math.abs(margin[0] - margin[2]) < 1) {
+      const pcs = getComputedStyle(parent);
+      if (/flex|grid/.test(pcs.display)) {
+        const inner = parent.clientHeight - num(pcs.paddingTop) - num(pcs.paddingBottom);
+        if (Math.abs((inner - r.height) / 2 - margin[0]) < 1.5) { margin[0] = 0; margin[2] = 0; }
+      }
     }
     const isFlexGrid = /flex|grid/.test(cs.display);
     const gap = isFlexGrid ? [num(cs.rowGap), num(cs.columnGap)] : [0, 0];

@@ -1,6 +1,8 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
-  "files": { "includes": ["**", "!dist", "!.dna", "!node_modules", "!e2e/fixtures", "!**/*.md"] },
+  "files": {
+    "includes": ["**", "!dist", "!.dna", "!node_modules", "!e2e/fixtures", "!**/*.md", "!tests/fixtures"]
+  },
   "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 110 },
   "javascript": { "formatter": { "quoteStyle": "single", "semicolons": "always" } },
   "linter": { "enabled": true, "rules": { "preset": "recommended" } }
