@@ -1,4 +1,5 @@
-// CLI: npm run dna -- <extract|compile|critique|arena|blend> …
+#!/usr/bin/env node
+// CLI: `npm run dna -- …` in this repo, or the `design-dna` bin elsewhere: <extract|compile|critique|arena|blend> …
 import { readFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import { defaultArenaSpec, readContent, runArena } from './arena/index.js';
@@ -8,7 +9,7 @@ import { parseViewport, repoRelative } from './core/fs.js';
 import { runCritique } from './critique/index.js';
 import { runExtract } from './extract/index.js';
 
-const USAGE = `Usage:
+const USAGE = `Usage (outside this repo, replace "npm run dna --" with "design-dna"):
   npm run dna -- extract <url> --name <ref> [--viewport 1440x900] [--json]
   npm run dna -- compile <design-dna.json> --out <dir> [--json]
   npm run dna -- critique <url> --dna <design-dna.json> [--viewport 1440x900] [--json]

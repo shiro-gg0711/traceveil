@@ -1,6 +1,8 @@
 // MCP server: registers the tool handlers from tools.ts. Transport is attached by main.ts (stdio).
 import { McpServer } from '@modelcontextprotocol/server';
 import {
+  ApplyDesignRulesInput,
+  applyDesignRules,
   BlendDnaInput,
   blendDna,
   ExtractDnaInput,
@@ -42,6 +44,18 @@ export function createMcpServer(env: ToolEnv = {}, version = '0.1.0'): McpServer
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async (input) => asResult(await getDesignRules(input, env)),
+  );
+
+  server.registerTool(
+    'apply_design_rules',
+    {
+      title: 'Apply design rules to this project',
+      description:
+        "Write a DNA's tokens.css and .claude/rules/design.md into the current project (outDir relative to the project root, default the root). Overwrites both files. Use once per project or after switching DNA.",
+      inputSchema: ApplyDesignRulesInput,
+      annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
+    },
+    async (input) => asResult(await applyDesignRules(input, env)),
   );
 
   server.registerTool(

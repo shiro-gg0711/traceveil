@@ -5,6 +5,7 @@ import { InMemoryTransport } from '@modelcontextprotocol/server';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DesignDna, SCHEMA_VERSION } from '../src/core/schema.js';
 import type { CritiqueOptions, CritiqueResult } from '../src/critique/index.js';
+import { PLAYWRIGHT_VERSION } from '../src/extract/browser.js';
 import type { ExtractOptions } from '../src/extract/index.js';
 import { createMcpServer } from '../src/mcp/server.js';
 import { CRITIC_VIOLATION_LIMIT, defaultDnaId, type ToolEnv } from '../src/mcp/tools.js';
@@ -94,9 +95,10 @@ describe('mcp tools', () => {
     expect(defaultDnaId('https://nodejs.org/en/about')).toBe('nodejs.org-en');
   });
 
-  it('lists the four tools with JSON input schemas', async () => {
+  it('lists the five tools with JSON input schemas', async () => {
     const { tools } = await rpc.request('tools/list');
     expect(tools.map((t: { name: string }) => t.name).sort()).toEqual([
+      'apply_design_rules',
       'blend_dna',
       'extract_dna',
       'get_design_rules',
@@ -166,6 +168,45 @@ describe('mcp tools', () => {
     });
     expect(self.isError).toBe(true);
     expect(self.text).toContain('overwrite');
+  });
+
+  it('apply_design_rules writes tokens.css and .claude/rules/design.md into the project only', async () => {
+    const project = await mkdtemp(join(tmpdir(), 'dna-project-'));
+    const cwd = process.cwd();
+    process.chdir(project);
+    try {
+      const r = await callTool(rpc, 'apply_design_rules', { dnaId: 'example.com', outDir: 'app' });
+      expect(r.isError).toBe(false);
+      expect(r.json.files.tokensCss.path).toBe('app/tokens.css');
+      expect(r.json.files.rules.path).toBe('app/.claude/rules/design.md');
+      const rules = await readFile(join(project, 'app', '.claude', 'rules', 'design.md'), 'utf8');
+      expect(rules).toContain('## Never (Anti-Slop)');
+      await expect(readFile(join(project, 'app', 'tokens.css'), 'utf8')).resolves.toContain(':root {');
+      expect(r.json.next).toContain('run_critic');
+      // allowedColors (schema v3) reach the rules file but never tokens.css.
+      const allowed = { ...fixture.color.palette[0], hex: '#c0ffee', areaRatio: 0.001 };
+      const withAllowed = { ...fixture, color: { ...fixture.color, allowedColors: [allowed] } };
+      await mkdir(join(root, 'refs', 'allowed'), { recursive: true });
+      await writeFile(join(root, 'refs', 'allowed', 'design-dna.json'), JSON.stringify(withAllowed));
+      const a = await callTool(rpc, 'apply_design_rules', { dnaId: 'allowed' });
+      expect(a.isError).toBe(false);
+      const allowedRules = await readFile(join(project, '.claude', 'rules', 'design.md'), 'utf8');
+      expect(allowedRules).toContain('Allowed low-usage colors');
+      expect(allowedRules).toContain('#c0ffee');
+      await expect(readFile(join(project, 'tokens.css'), 'utf8')).resolves.not.toContain('#c0ffee');
+      for (const outDir of ['../escape', '/tmp/abs']) {
+        const bad = await callTool(rpc, 'apply_design_rules', { dnaId: 'example.com', outDir });
+        expect(bad.isError).toBe(true);
+        expect(bad.text).toContain('inside the project root');
+      }
+    } finally {
+      process.chdir(cwd);
+    }
+  });
+
+  it('pins the Chromium install hint to the bundled Playwright version', async () => {
+    const pkg = JSON.parse(await readFile(join(import.meta.dirname, '..', 'package.json'), 'utf8'));
+    expect(pkg.dependencies.playwright).toBe(PLAYWRIGHT_VERSION);
   });
 
   it('unknown ids and invalid input are tool errors, not crashes', async () => {

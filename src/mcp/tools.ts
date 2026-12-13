@@ -1,11 +1,11 @@
 // MCP tool handlers (pure orchestration over the CLI core). Transport-free so they are unit-tested
 // directly; src/mcp/server.ts only registers them.
 import { readFile } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { isAbsolute, join, relative, resolve } from 'node:path';
 import { z } from 'zod';
 import { runBlend } from '../blend/index.js';
 import { BlendInput } from '../blend/schema.js';
-import { compileRef } from '../compile/index.js';
+import { compileRef, runCompile } from '../compile/index.js';
 import { DEFAULT_ROOT, repoRelative } from '../core/fs.js';
 import { resolveDna } from '../core/refs.js';
 import { type DesignDna, Viewport } from '../core/schema.js';
@@ -53,6 +53,17 @@ export const RunCriticInput = z.object({
   ),
 });
 export type RunCriticInput = z.infer<typeof RunCriticInput>;
+
+export const ApplyDesignRulesInput = z.object({
+  dnaId: z.string().min(1).describe('DNA id, Arena id, or design-dna.json path (as for get_design_rules).'),
+  outDir: z
+    .string()
+    .optional()
+    .describe(
+      'Directory inside the project to write tokens.css and .claude/rules/design.md into, relative to the project root. Default: the project root.',
+    ),
+});
+export type ApplyDesignRulesInput = z.infer<typeof ApplyDesignRulesInput>;
 
 export const BlendDnaInput = BlendInput;
 export type BlendDnaInput = z.input<typeof BlendDnaInput>;
@@ -175,6 +186,26 @@ export async function runCritic(input: RunCriticInput, env: ToolEnv = {}) {
       res.exitCode === 0
         ? 'PASS: no error-severity violations. Warnings are optional polish.'
         : 'Fix each violation with the token in its fix line (open the side-by-side and crop images first), then call run_critic again. Stop when delta.remaining has not decreased for 3 runs and report to the user.',
+  };
+}
+
+/** Resolve `outDir` under the project root (cwd); refuse absolute paths and `..` escapes. */
+export function projectDir(outDir = '.'): string {
+  const abs = resolve(outDir);
+  const rel = relative(process.cwd(), abs);
+  if (isAbsolute(outDir) || rel.startsWith('..') || isAbsolute(rel)) {
+    throw new Error(`outDir must be a relative path inside the project root (${process.cwd()})`);
+  }
+  return abs;
+}
+
+export async function applyDesignRules(input: ApplyDesignRulesInput, env: ToolEnv = {}) {
+  const r = await resolveDna(input.dnaId, env.root);
+  const out = await runCompile({ dnaPath: r.dnaPath, outDir: projectDir(input.outDir) });
+  return {
+    dnaId: r.dnaId,
+    files: { tokensCss: fileRef(out.tokensPath), rules: fileRef(out.rulesPath) },
+    next: `Import ${repoRelative(out.tokensPath)} in the app and use only its var(--…) tokens. Claude Code loads ${repoRelative(out.rulesPath)} automatically. Then build the page, start the dev server and call run_critic with dnaId "${r.dnaId}".`,
   };
 }
 

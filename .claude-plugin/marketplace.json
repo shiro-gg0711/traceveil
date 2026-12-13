@@ -1,0 +1,17 @@
+{
+  "name": "design-dna",
+  "owner": {
+    "name": "shiro-gg0711"
+  },
+  "metadata": {
+    "description": "Design DNA Studio: measurable design rules from reference sites for coding agents."
+  },
+  "plugins": [
+    {
+      "name": "design-dna-studio",
+      "source": "./plugin",
+      "description": "Extract measurable Design DNA from reference sites, apply it as tokens + .claude/rules, and critique your pages in a fix loop.",
+      "version": "0.1.0"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "design-dna": {
+      "command": "npx",
+      "args": ["-y", "--package=${DESIGN_DNA_PKG:-github:shiro-gg0711/traceveil}", "design-dna-mcp"]
+    }
+  }
+}
