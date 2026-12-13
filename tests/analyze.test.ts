@@ -36,7 +36,8 @@ describe('analyzers', () => {
     const c = analyzeColor(referencePage());
     const byHex = Object.fromEntries(c.palette.map((p) => [p.hex, p]));
     expect(byHex['#fbfaf7']?.role).toBe('background');
-    expect(byHex['#1a1a1a']?.role).toBe('text');
+    expect(byHex['#1a1a1a']?.role).toBe('text-primary');
+    expect(byHex['#4a4a48']?.role).toBe('text-muted');
     expect(byHex['#c2410c']?.role).toBe('accent');
     expect(byHex['#d9d6cf']?.role).toBe('border');
     expect(byHex['#fbfaf7']?.areaRatio).toBeGreaterThan(0.9);
@@ -84,14 +85,14 @@ describe('normalizeShadow', () => {
 describe('schema', () => {
   it('rejects invalid DNA shapes', () => {
     const dna = buildDna(referencePage(), meta);
-    expect(DesignDna.safeParse({ ...dna, schemaVersion: 2 }).success).toBe(false);
+    expect(DesignDna.safeParse({ ...dna, schemaVersion: 1 }).success).toBe(false);
     expect(DesignDna.safeParse({ ...dna, color: { ...dna.color, accentAreaRatio: 1.5 } }).success).toBe(
       false,
     );
     expect(
       DesignDna.safeParse({
         ...dna,
-        color: { ...dna.color, palette: [{ hex: 'red', role: 'text', areaRatio: 0, usageCount: 1 }] },
+        color: { ...dna.color, palette: [{ hex: 'red', role: 'text-primary', areaRatio: 0, usageCount: 1 }] },
       }).success,
     ).toBe(false);
     const { typography: _t, ...missing } = dna;

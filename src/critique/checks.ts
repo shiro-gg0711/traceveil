@@ -17,13 +17,14 @@ import {
   centeredTextBlocks,
   hasEmojiIcon,
   isPurpleGradient,
+  paletteLabs,
   readMetric,
   satisfies,
   uniformRadius,
 } from '../extract/analyze/slop.js';
 import { allSpacingValues, spacingValues } from '../extract/analyze/spacing.js';
 import { primaryFamily, textElements } from '../extract/analyze/typography.js';
-import { TOL } from './thresholds.js';
+import { measureBounds, TOL } from './thresholds.js';
 
 export interface CheckContext {
   page: CollectedPage;
@@ -258,17 +259,17 @@ function pageChecks(ctx: CheckContext): Violation[] {
     );
   }
   const measure = m.layout.measureChars;
-  const maxMeasure =
-    dna.layout.measureChars > 0 ? dna.layout.measureChars * TOL.measureFactor : TOL.measureMax;
-  if (measure > 0 && (measure < TOL.measureMin || measure > TOL.measureMax || measure > maxMeasure)) {
+  const bounds = measureBounds(dna.layout, m.layout.measureScript);
+  if (measure > 0 && (measure < bounds.min || measure > bounds.max)) {
+    const unit = m.layout.measureScript === 'cjk' ? 'full-width chars' : 'chars';
     out.push(
       mk({
         check: 'layout.measure',
         severity: 'warn',
         el: page.elements.find((e) => e.measure !== null),
         property: 'median chars per line',
-        actual: String(measure),
-        expected: `${TOL.measureMin}–${Math.min(TOL.measureMax, round(maxMeasure, 1))}`,
+        actual: `${measure} (${m.layout.measureScript})`,
+        expected: `${bounds.min}–${bounds.max} ${unit}`,
         fix: 'max-width: var(--measure) on text blocks.',
       }),
     );
@@ -276,10 +277,12 @@ function pageChecks(ctx: CheckContext): Violation[] {
   return out;
 }
 
-function slopRepresentative(page: CollectedPage, id: string): CollectedElement | undefined {
+function slopRepresentative(page: CollectedPage, id: string, dna: DesignDna): CollectedElement | undefined {
   switch (id) {
-    case 'slop.gradient-purple':
-      return page.elements.find(isPurpleGradient);
+    case 'slop.gradient-purple': {
+      const allow = paletteLabs(dna.color.palette.map((p) => p.hex));
+      return page.elements.find((e) => isPurpleGradient(e, allow));
+    }
     case 'slop.radius-uniform':
       return uniformRadius(page).elements[0];
     case 'slop.center-everything':
@@ -303,7 +306,7 @@ function slopChecks(ctx: CheckContext): Violation[] {
       mk({
         check: c.id,
         severity: c.severity,
-        el: slopRepresentative(ctx.page, c.id),
+        el: slopRepresentative(ctx.page, c.id, ctx.dna),
         property: c.metric,
         actual: String(actual),
         expected: `${c.op} ${c.value}`,

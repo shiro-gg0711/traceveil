@@ -8,7 +8,7 @@ reference https://fixture.test/pro.html. Recompile instead of editing. Tokens: \
 
 ## Hard rules (checked by \`npm run dna -- critique\`)
 
-- Colors: only the palette, ΔE2000 ≤ 5 (#fbfaf7 background 96.4% · #1a1a1a text 1.2% · #d9d6cf border 0.7% · #4a4a48 text 0.3% · #c2410c accent 0.4%).
+- Colors: only the palette, ΔE2000 ≤ 5 (#fbfaf7 background 96.4% · #1a1a1a text-primary 1.2% · #d9d6cf border 0.7% · #4a4a48 text-muted 0.3% · #c2410c accent 0.4%).
 - Accent area ≤ 0.5% of the page (reference 0.4%).
 - Accent hues ≤ 2 (reference 1).
 - Font sizes: only the scale 14px, 16px, 24px, 40px, 64px (± 0.5px). Body 16px.
@@ -19,23 +19,23 @@ reference https://fixture.test/pro.html. Recompile instead of editing. Tokens: \
 - Spacing scale: 8px, 16px, 24px, 32px, 48px, 96px; section gap median 96px.
 - Radii: only 0px, 4px (± 1px). Border widths: 1px.
 - Distinct box-shadows ≤ 1.
-- Text measure: median 45–90 chars/line and ≤ 68 (reference 56.4).
+- Text measure: median 45–67.7 chars/line (reference 56.4, latin; \`--measure\` is in ch).
 - Content max width 1104px.
 
 ## Never (Anti-Slop)
 
-- \`slop.gradient-purple\` (error): No linear-gradient with a stop hue in 250-300deg (OKLCH) covering more than 5% of the page.
+- \`slop.gradient-purple\` (error): No gradient with a stop hue in 272-320deg (OKLCH, indigo to purple) covering more than 5% of the page; reference palette colors are exempt.
 - \`slop.radius-uniform\` (warn): Rounded elements must not all share one radius >= 12px (share must stay < 0.9).
 - \`slop.center-everything\` (warn): At most 60% of text blocks may use text-align: center.
 - \`slop.shadow-soup\` (warn): At most 2 distinct box-shadow values.
 - \`slop.flat-hierarchy\` (error): h1/body font-size jump ratio must be >= 2.0.
-- \`slop.emoji-icons\` (error): No emoji characters used as icons in headings or buttons.
+- \`slop.emoji-icons\` (error): No emoji glyphs in any visible text (headings, buttons, cards, labels, lists).
 - \`slop.default-font\` (warn): Primary body family must not be only a system default (Inter, system-ui, Arial).
 
 ## Token usage
 
 - Use \`var(--…)\` from tokens.css. Never write raw px or hex values for color, font-size, spacing, radius or shadow.
-- Colors: \`--color-background\`, \`--color-text\`, \`--color-border\`, \`--color-text-2\`, \`--color-accent\`.
+- Colors: \`--color-background\`, \`--color-text-primary\`, \`--color-border\`, \`--color-text-muted\`, \`--color-accent\`.
 - Font sizes: \`--font-size-sm\`, \`--font-size-base\`, \`--font-size-lg\`, \`--font-size-xl\`, \`--font-size-2xl\`.
 - Spacing: \`--space-unit\`, \`--space-1\`, \`--space-2\`, \`--space-3\`, \`--space-4\`, \`--space-6\`, \`--space-12\`.
 - Radii: \`--radius-none\`, \`--radius-sm\`.
@@ -61,9 +61,9 @@ exports[`compile > tokens.css matches snapshot 1`] = `
 :root {
   /* Color (role-named) */
   --color-background: #fbfaf7;
-  --color-text: #1a1a1a;
+  --color-text-primary: #1a1a1a;
   --color-border: #d9d6cf;
-  --color-text-2: #4a4a48;
+  --color-text-muted: #4a4a48;
   --color-accent: #c2410c;
 
   /* Font families */

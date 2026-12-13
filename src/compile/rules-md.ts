@@ -1,5 +1,5 @@
 import type { DesignDna } from '../core/schema.js';
-import { TOL } from '../critique/thresholds.js';
+import { measureBounds, TOL } from '../critique/thresholds.js';
 import { buildTokens } from './tokens.js';
 
 const pct = (v: number) => `${Math.round(v * 1000) / 10}%`;
@@ -10,6 +10,7 @@ export function compileRulesMd(
   meta: { dnaPath: string; dnaHash: string; tokensPath: string },
 ): string {
   const t = dna.typography;
+  const measure = measureBounds(dna.layout, dna.layout.measureScript);
   const tokens = buildTokens(dna);
   const names = (group: string) =>
     tokens
@@ -38,7 +39,7 @@ export function compileRulesMd(
     `- Spacing scale: ${dna.spacing.scale.map((s) => `${s}px`).join(', ')}; section gap median ${dna.spacing.sectionGapMedian}px.`,
     `- Radii: only ${radii} (± ${TOL.radiusPx}px). Border widths: ${dna.shape.borderWidths.map((b) => `${b}px`).join(', ') || 'none'}.`,
     `- Distinct box-shadows ≤ ${dna.shape.shadowCount + TOL.shadowSlack}.`,
-    `- Text measure: median ${TOL.measureMin}–${TOL.measureMax} chars/line and ≤ ${Math.round(dna.layout.measureChars * TOL.measureFactor)} (reference ${dna.layout.measureChars}).`,
+    `- Text measure: median ${measure.min}–${measure.max} ${dna.layout.measureScript === 'cjk' ? 'full-width chars' : 'chars'}/line (reference ${dna.layout.measureChars}, ${dna.layout.measureScript}; \`--measure\` is in ${dna.layout.measureScript === 'cjk' ? 'em' : 'ch'}).`,
     `- Content max width ${dna.layout.contentMaxWidth}px.`,
     '',
     '## Never (Anti-Slop)',

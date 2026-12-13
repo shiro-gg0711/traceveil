@@ -99,7 +99,7 @@ Loop protocol (documented in generated `.claude/rules/design.md`):
 | `space.on-grid-ratio` | page on-grid ratio < DNA ratio − 0.1 | error |
 | `shape.radius-set` | radius not in DNA set (± 1px) | warn |
 | `shape.shadow-variants` | distinct shadows > DNA count + 1 | warn |
-| `layout.measure` | median text measure outside 45–90 chars or > DNA × 1.2 | warn |
+| `layout.measure` | median measure outside the script band (Latin 45–90 chars, CJK 20–45 full-width chars), narrowed to ≤ DNA × 1.2 and widened to ≥ DNA ÷ 1.2 when the DNA has the same script (always min ≤ max) | warn |
 | `slop.*` | any Anti-Slop constraint in `antiSlop[]` violated | per constraint |
 
 Score = `100 − Σ(error × 5) − Σ(warn × 1)`, floored at 0.
@@ -108,12 +108,12 @@ Score = `100 − Σ(error × 5) − Σ(warn × 1)`, floored at 0.
 
 Merged into every DNA unless the reference itself measurably uses the pattern (then dropped with a note):
 
-- `slop.gradient-purple`: no `linear-gradient` with any stop hue in 250–300° (OKLCH) on area > 5%.
+- `slop.gradient-purple`: no gradient with any stop hue in 272–320° (OKLCH, indigo→purple; pure/royal blues at ~260–267° are not purple) on area > 5%. In critique, stops within ΔE2000 5 of a DNA palette color are exempt.
 - `slop.radius-uniform`: not every rounded element has the same radius ≥ 12px.
 - `slop.center-everything`: ≤ 60% of text blocks have `text-align: center`.
 - `slop.shadow-soup`: ≤ 2 distinct `box-shadow` values.
 - `slop.flat-hierarchy`: `h1/body` jump ratio ≥ 2.0.
-- `slop.emoji-icons`: no emoji characters used as icons in headings/buttons.
+- `slop.emoji-icons`: no emoji glyphs (`\p{Emoji_Presentation}` or pictograph + VS16) in any visible element's own text; ©/®/™ do not count.
 - `slop.default-font`: primary family is not only a system default (`Inter`, `system-ui`, `Arial`) unless the reference uses it.
 
 ### 3.6 Compile outputs
@@ -155,7 +155,7 @@ ratios as 0–1 floats unless named `*Ratio` for a quotient (e.g. `jumpRatio = 3
 
 ```jsonc
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "source": {
     "url": "https://example.com/",
     "capturedAt": "2026-12-12T19:30:00Z",
@@ -165,7 +165,8 @@ ratios as 0–1 floats unless named `*Ratio` for a quotient (e.g. `jumpRatio = 3
   },
   "color": {
     "palette": [
-      { "hex": "#0a0a0a", "role": "text",       "areaRatio": 0.06, "usageCount": 412 },
+      { "hex": "#0a0a0a", "role": "text-primary", "areaRatio": 0.06, "usageCount": 412 },
+      { "hex": "#6b6b6b", "role": "text-muted",   "areaRatio": 0.01, "usageCount": 40 },
       { "hex": "#ffffff", "role": "background", "areaRatio": 0.78, "usageCount": 88 },
       { "hex": "#ff5a1f", "role": "accent",     "areaRatio": 0.02, "usageCount": 14 }
     ],
@@ -199,7 +200,8 @@ ratios as 0–1 floats unless named `*Ratio` for a quotient (e.g. `jumpRatio = 3
   },
   "layout": {
     "contentMaxWidth": 1200,
-    "measureChars": 68
+    "measureChars": 68,
+    "measureScript": "latin"       // "cjk" when ≥ 50% of measured text is CJK: measure counts full-width chars, --measure in em
   },
   "slop": {                        // page-level metrics read by antiSlop[].metric
     "purpleGradientAreaRatio": 0,
@@ -228,6 +230,12 @@ ratios as 0–1 floats unless named `*Ratio` for a quotient (e.g. `jumpRatio = 3
 run on the same URL+DNA; `remaining` = current violation count), `measured` (same shape as the DNA metrics, for
 the target), `violations[]` (`id, check, severity, selector, snippet, property, actual, expected, token, fix,
 order, rect, crop`), `images[]` (`kind: target|ref|side-by-side|violation`, `path`).
+
+Color roles (schema v2): `background`, `surface`, `text-primary`, `text-muted`, `accent`, `border`. Among neutral
+colors used for running body text (p/li/… or long non-heading text), the one with the highest WCAG contrast
+against the page background is `text-primary` (even if also used as a large surface); other text colors with
+lower contrast are `text-muted`. Accent clusters with area < 0.2% are dropped from the palette unless controls, links or headings use them
+≥ 2 times (icons, syntax highlighting and other specks must not become accents or count as hues).
 
 Implementation notes (Phase 2): Anti-Slop severities are `error` for gradient-purple, flat-hierarchy and
 emoji-icons, `warn` for the rest; radius-uniform fails at a ≥ 0.9 share. Accent area below 0.5% of the page never

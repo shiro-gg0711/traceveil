@@ -1,10 +1,24 @@
-import { extractCssColors, rgbToOklch } from '../../core/color.js';
+import {
+  deltaE2000,
+  extractCssColors,
+  flatten,
+  hexToRgb,
+  type Lab,
+  rgbToLab,
+  rgbToOklch,
+} from '../../core/color.js';
 import type { AntiSlopConstraint, CollectedElement, CollectedPage, Measured } from '../../core/schema.js';
 import { round } from '../../core/stats.js';
 import { boxedElements, PILL_RADIUS } from './shape.js';
 import { primaryFamily, textElements } from './typography.js';
 
-export const PURPLE_HUE: [number, number] = [250, 300];
+/**
+ * Indigo → violet → purple in OKLCH. Starts above pure/royal blues (#0000ff 264°, #3a65ed 266°)
+ * so blue brand colors are not flagged; #6366f1 (277°), #8b5cf6 (293°), #a855f7 (304°) are.
+ */
+export const PURPLE_HUE: [number, number] = [272, 320];
+/** Gradient stops within this ΔE2000 of a reference palette color are the reference's own colors. */
+export const PALETTE_ALLOW_DE = 5;
 export const DEFAULT_FONTS = [
   'inter',
   'system-ui',
@@ -13,17 +27,23 @@ export const DEFAULT_FONTS = [
   'blinkmacsystemfont',
   'sans-serif',
 ];
-const EMOJI = /\p{Extended_Pictographic}/u;
 
-export function isPurpleGradient(e: CollectedElement): boolean {
+/** Lab values of palette hexes, for `allow` lists. */
+export const paletteLabs = (hexes: string[]): Lab[] => hexes.map((h) => rgbToLab(hexToRgb(h)));
+
+/** A gradient with a purple stop; stops matching an `allow`ed (reference palette) color are ignored. */
+export function isPurpleGradient(e: CollectedElement, allow: Lab[] = []): boolean {
   if (!e.backgroundImage.includes('gradient')) return false;
   return extractCssColors(e.backgroundImage).some((c) => {
     const { C, h } = rgbToOklch(c);
-    return C > 0.05 && h >= PURPLE_HUE[0] && h <= PURPLE_HUE[1];
+    if (C <= 0.05 || h < PURPLE_HUE[0] || h > PURPLE_HUE[1]) return false;
+    const lab = rgbToLab(flatten(c));
+    return !allow.some((a) => deltaE2000(a, lab) <= PALETTE_ALLOW_DE);
   });
 }
 
-export const hasEmojiIcon = (e: CollectedElement) => (e.heading > 0 || e.interactive) && EMOJI.test(e.text);
+/** Any visible element whose own text contains an emoji glyph (cards, labels, lists, headings, buttons…). */
+export const hasEmojiIcon = (e: CollectedElement) => e.emojiCount > 0;
 
 export function centeredTextBlocks(page: CollectedPage) {
   const blocks = textElements(page).filter((e) => !e.interactive);
@@ -50,15 +70,17 @@ export function uniformRadius(page: CollectedPage): {
   };
 }
 
-export function analyzeSlop(page: CollectedPage, bodyFamily: string | undefined) {
+export function analyzeSlop(page: CollectedPage, bodyFamily: string | undefined, allow: Lab[] = []) {
   const pageArea = page.viewport.width * Math.max(page.pageHeight, 1);
-  const purpleArea = page.elements.filter(isPurpleGradient).reduce((a, e) => a + e.rect.w * e.rect.h, 0);
+  const purpleArea = page.elements
+    .filter((e) => isPurpleGradient(e, allow))
+    .reduce((a, e) => a + e.rect.w * e.rect.h, 0);
   const { blocks, centered } = centeredTextBlocks(page);
   return {
     purpleGradientAreaRatio: round(Math.min(1, purpleArea / pageArea), 4),
     uniformRadiusRatio: round(uniformRadius(page).ratio, 4),
     centeredTextRatio: round(blocks.length ? centered.length / blocks.length : 0, 4),
-    emojiIconCount: page.elements.filter(hasEmojiIcon).length,
+    emojiIconCount: page.elements.reduce((a, e) => a + e.emojiCount, 0),
     defaultFontPrimary: bodyFamily && DEFAULT_FONTS.includes(bodyFamily.toLowerCase()) ? 1 : 0,
   };
 }
@@ -81,7 +103,8 @@ type Draft = Omit<AntiSlopConstraint, 'origin'>;
 export const DEFAULT_ANTI_SLOP: Draft[] = [
   {
     id: 'slop.gradient-purple',
-    description: 'No linear-gradient with a stop hue in 250-300deg (OKLCH) covering more than 5% of the page',
+    description:
+      'No gradient with a stop hue in 272-320deg (OKLCH, indigo to purple) covering more than 5% of the page; reference palette colors are exempt',
     metric: 'slop.purpleGradientAreaRatio',
     op: '<=',
     value: 0.05,
@@ -121,7 +144,7 @@ export const DEFAULT_ANTI_SLOP: Draft[] = [
   },
   {
     id: 'slop.emoji-icons',
-    description: 'No emoji characters used as icons in headings or buttons',
+    description: 'No emoji glyphs in any visible text (headings, buttons, cards, labels, lists)',
     metric: 'slop.emojiIconCount',
     op: '<=',
     value: 0,

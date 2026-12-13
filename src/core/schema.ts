@@ -1,7 +1,7 @@
 // Zod schemas: the source of truth for design-dna.json, report.json and collected page data.
 import { z } from 'zod';
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 const hex = z.string().regex(/^#[0-9a-f]{6}$/);
 const ratio = z.number().min(0).max(1);
@@ -43,6 +43,8 @@ export const CollectedElement = z.object({
   borderRadius: z.number(), // largest corner, px; 9999 for percentage (pill/circle)
   boxShadow: z.string(),
   measure: z.number().nullable(), // chars per line for multi-line text blocks (p, li, …), else null
+  cjkRatio: ratio, // share of CJK characters in the measured text (full text for measured blocks, else own text)
+  emojiCount: z.number().int().nonnegative(), // emoji glyphs in the full own text (not truncated)
 });
 export type CollectedElement = z.infer<typeof CollectedElement>;
 
@@ -62,7 +64,7 @@ export type CollectedPage = z.infer<typeof CollectedPage>;
 // ---------------------------------------------------------------------------------------------
 // Measured metrics (shared by the DNA and by critique reports).
 
-export const ColorRole = z.enum(['background', 'surface', 'text', 'accent', 'border']);
+export const ColorRole = z.enum(['background', 'surface', 'text-primary', 'text-muted', 'accent', 'border']);
 export type ColorRole = z.infer<typeof ColorRole>;
 
 export const PaletteColor = z.object({
@@ -112,6 +114,7 @@ export const ShapeMetrics = z.object({
 export const LayoutMetrics = z.object({
   contentMaxWidth: px,
   measureChars: z.number().nonnegative(),
+  measureScript: z.enum(['latin', 'cjk']), // cjk: measure counts full-width characters (1 char ≈ 1em)
 });
 
 /** Page-level metrics that only Anti-Slop constraints read. */

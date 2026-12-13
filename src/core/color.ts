@@ -254,3 +254,18 @@ export function countHueGroups(hues: number[], tolerance = 20): number {
   if (groups > 1 && (sorted[0] ?? 0) + 360 - (sorted[sorted.length - 1] ?? 0) <= tolerance) groups--;
   return groups;
 }
+
+/** WCAG 2.x relative luminance (0-1). */
+export function relativeLuminance({ r, g, b }: Rgb): number {
+  const lin = (v: number) => {
+    const s = v / 255;
+    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+
+/** WCAG 2.x contrast ratio (1-21). */
+export function contrastRatio(a: Rgb, b: Rgb): number {
+  const [hi, lo] = [relativeLuminance(a), relativeLuminance(b)].sort((x, y) => y - x) as [number, number];
+  return (hi + 0.05) / (lo + 0.05);
+}
