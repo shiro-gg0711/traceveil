@@ -1,4 +1,5 @@
 import type { ArenaResult, ArenaSpec } from '../../src/arena/schema';
+import type { BlendInput, BlendRecipe } from '../../src/blend/schema';
 import type { CritiqueReport, DesignDna } from '../../src/core/schema';
 
 export interface RefSummary {
@@ -40,6 +41,16 @@ export interface ArenaDetail {
   result: ArenaResult | null;
 }
 
+export interface BlendPreview {
+  ok: boolean;
+  written: boolean;
+  dnaId: string;
+  dna: DesignDna;
+  recipe: BlendRecipe;
+  tokensCss: string;
+  designMd: string;
+}
+
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, init);
   const body = await res.json();
@@ -60,6 +71,7 @@ export const api = {
   run: (id: string) => call<RunDetail>(`/api/runs/${encodeURIComponent(id)}`),
   extract: (url: string, name: string) => call<{ name: string }>('/api/extract', post({ url, name })),
   critique: (url: string, ref: string) => call<{ runId: string }>('/api/critique', post({ url, ref })),
+  blend: (input: BlendInput) => call<BlendPreview>('/api/blend', post(input)),
   arenas: () => call<ArenaSummary[]>('/api/arenas'),
   arena: (id: string) => call<ArenaDetail>(`/api/arenas/${encodeURIComponent(id)}`),
   createArena: (id: string, ref: string) => call<ArenaResult>('/api/arenas', post({ id, ref })),

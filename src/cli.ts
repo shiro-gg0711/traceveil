@@ -1,7 +1,8 @@
-// CLI: npm run dna -- <extract|compile|critique|arena> …
+// CLI: npm run dna -- <extract|compile|critique|arena|blend> …
 import { readFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import { defaultArenaSpec, readContent, runArena } from './arena/index.js';
+import { runBlend } from './blend/index.js';
 import { runCompile } from './compile/index.js';
 import { parseViewport, repoRelative } from './core/fs.js';
 import { runCritique } from './critique/index.js';
@@ -13,9 +14,12 @@ const USAGE = `Usage:
   npm run dna -- critique <url> --dna <design-dna.json> [--viewport 1440x900] [--json]
   npm run dna -- arena <arena.json> [--json]
   npm run dna -- arena --id <arena> --dna <dnaId> [--content examples/arena-content.json] [--json]
+  npm run dna -- blend <dna> <dna> [<dna>] --name <ref> --palette <dna> --typography <dna>
+                 --spacing <dna> --surface <dna> [--accent <dna>] [--strict] [--dry-run] [--json]
 
 Common: --root <dir> (default .dna)
-critique exit codes: 0 pass, 1 error-severity violations, 2 tool error`;
+critique exit codes: 0 pass, 1 error-severity violations, 2 tool error
+blend exit codes: 0 written (contrast fixed if needed), 1 contrast pairs fail (nothing written), 2 tool error`;
 
 async function main(argv: string[]): Promise<number> {
   const { values, positionals } = parseArgs({
@@ -29,6 +33,13 @@ async function main(argv: string[]): Promise<number> {
       dna: { type: 'string' },
       viewport: { type: 'string' },
       root: { type: 'string' },
+      palette: { type: 'string' },
+      typography: { type: 'string' },
+      spacing: { type: 'string' },
+      surface: { type: 'string' },
+      accent: { type: 'string' },
+      strict: { type: 'boolean', default: false },
+      'dry-run': { type: 'boolean', default: false },
       json: { type: 'boolean', default: false },
       help: { type: 'boolean', short: 'h', default: false },
     },
@@ -115,6 +126,44 @@ async function main(argv: string[]): Promise<number> {
         r,
       );
       return 0;
+    }
+    case 'blend': {
+      const sources = positionals.slice(1);
+      const { palette, typography, spacing, surface } = values;
+      if (sources.length < 2 || !values.name || !palette || !typography || !spacing || !surface) {
+        throw new Error('blend needs 2-3 DNAs, --name and --palette/--typography/--spacing/--surface');
+      }
+      const r = await runBlend(
+        {
+          name: values.name,
+          sources,
+          axes: { palette, typography, spacing, surface },
+          accent: values.accent,
+          contrast: values.strict ? 'strict' : 'fix',
+          dryRun: values['dry-run'],
+        },
+        { root: values.root },
+      );
+      const c = r.recipe.contrast;
+      print(
+        [
+          `blend ${r.dnaId}: ${Object.entries(r.recipe.axes)
+            .map(([k, v]) => `${k}←${v}`)
+            .join(' ')} accent←${r.recipe.accent}`,
+          `contrast ${c.pairs.filter((p) => p.ok).length}/${c.pairs.length} pairs pass, ${c.adjustments.length} fixed`,
+          ...c.adjustments.map(
+            (a) => `  fix ${a.token} ${a.from} → ${a.to} (${a.pair} ${a.ratioBefore} → ${a.ratioAfter}:1)`,
+          ),
+          ...c.warnings.map((w) => `  warn ${w}`),
+          r.written
+            ? `wrote ${repoRelative(r.paths.dna)}, tokens.css, design.md, blend.json`
+            : r.ok
+              ? 'dry run: nothing written'
+              : 'contrast pairs fail (strict): nothing written',
+        ].join('\n'),
+        { ok: r.ok, written: r.written, dnaId: r.dnaId, recipe: r.recipe, paths: r.paths },
+      );
+      return r.ok ? 0 : 1;
     }
     default:
       console.error(`unknown command "${cmd}"\n\n${USAGE}`);

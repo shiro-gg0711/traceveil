@@ -3,6 +3,8 @@
 import { readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { z } from 'zod';
+import { runBlend } from '../blend/index.js';
+import { BlendInput } from '../blend/schema.js';
 import { compileRef } from '../compile/index.js';
 import { DEFAULT_ROOT, repoRelative } from '../core/fs.js';
 import { resolveDna } from '../core/refs.js';
@@ -51,6 +53,9 @@ export const RunCriticInput = z.object({
   ),
 });
 export type RunCriticInput = z.infer<typeof RunCriticInput>;
+
+export const BlendDnaInput = BlendInput;
+export type BlendDnaInput = z.input<typeof BlendDnaInput>;
 
 // ------------------------------------------------------------------------------- helpers
 
@@ -170,5 +175,33 @@ export async function runCritic(input: RunCriticInput, env: ToolEnv = {}) {
       res.exitCode === 0
         ? 'PASS: no error-severity violations. Warnings are optional polish.'
         : 'Fix each violation with the token in its fix line (open the side-by-side and crop images first), then call run_critic again. Stop when delta.remaining has not decreased for 3 runs and report to the user.',
+  };
+}
+
+export async function blendDna(input: BlendDnaInput, env: ToolEnv = {}) {
+  const r = await runBlend(input, { root: env.root });
+  return {
+    ok: r.ok,
+    written: r.written,
+    dnaId: r.dnaId,
+    axes: r.recipe.axes,
+    accent: r.recipe.accent,
+    files: r.written
+      ? {
+          dna: fileRef(r.paths.dna),
+          tokensCss: fileRef(r.paths.tokensCss),
+          designMd: fileRef(r.paths.designMd),
+          blendJson: fileRef(r.paths.blendJson),
+        }
+      : null,
+    contrast: r.recipe.contrast,
+    summary: dnaSummary(r.dna),
+    tokensCss: r.tokensCss,
+    designMd: r.designMd,
+    next: r.written
+      ? `Use dnaId "${r.dnaId}" with get_design_rules / run_critic like any extracted DNA.`
+      : r.ok
+        ? 'Dry run: nothing written. Call again with dryRun false to save.'
+        : 'Contrast pairs fail in strict mode: nothing written. Pick other axes, or use contrast "fix".',
   };
 }

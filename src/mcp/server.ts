@@ -1,6 +1,8 @@
 // MCP server: registers the tool handlers from tools.ts. Transport is attached by main.ts (stdio).
 import { McpServer } from '@modelcontextprotocol/server';
 import {
+  BlendDnaInput,
+  blendDna,
   ExtractDnaInput,
   extractDna,
   GetDesignRulesInput,
@@ -52,6 +54,18 @@ export function createMcpServer(env: ToolEnv = {}, version = '0.1.0'): McpServer
       annotations: { readOnlyHint: false, openWorldHint: true },
     },
     async (input) => asResult(await runCritic(input, env)),
+  );
+
+  server.registerTool(
+    'blend_dna',
+    {
+      title: 'Blend Design DNA',
+      description:
+        'Blend 2-3 extracted DNAs axis by axis (palette, typography, spacing, surface; optional accent) into a new DNA with tokens.css and design.md. WCAG contrast pairs (body text 4.5:1, accents 3:1, accent label 4.5:1) are auto-fixed by OKLCH lightness ("fix", default) or fail without writing ("strict"). The result is a normal DNA id for get_design_rules and run_critic.',
+      inputSchema: BlendDnaInput,
+      annotations: { readOnlyHint: false, openWorldHint: false },
+    },
+    async (input) => asResult(await blendDna(input, env)),
   );
 
   return server;
