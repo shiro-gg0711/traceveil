@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Design DNA Studio — AIのデザインに、プロの設計図を。</title>
+    <meta
+      name="description"
+      content="プロのサイトから配色・文字組み・余白の設計DNAを数値で抽出し、Claude Code が守れるトークンとルールに変換。生成ページは定規と目で自動検品するローカル開発ツール。"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&amp;display=swap"
+    />
+    <link rel="stylesheet" href="./tokens.css" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container site-header__inner">
+        <a class="wordmark" href="#top">Design DNA Studio</a>
+        <nav class="site-nav" aria-label="ページ内">
+          <a href="#problem">課題</a>
+          <a href="#features">機能</a>
+          <a href="#quickstart">導入</a>
+          <a href="#results">結果</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="top">
+      <!-- Hero: asymmetric 7:5 split, spec sheet instead of an illustration -->
+      <section class="hero container" aria-labelledby="hero-title">
+        <div class="hero__copy">
+          <p class="eyebrow">Claude Code 向けローカル開発ツール / MCP サーバー</p>
+          <h1 id="hero-title" class="hero__title">AIのデザインに、<br />プロの設計図を。</h1>
+          <p class="lead">
+            Design DNA Studio は、プロが作ったサイトから配色・文字組み・余白の「設計DNA」を数値で抽出し、AIエージェントが守れるトークンとルールに変換します。生成したページは定規と目で自動検品し、合格するまで直させます。
+          </p>
+          <div class="actions">
+            <a class="button button--primary" href="https://github.com/shiro-gg0711/traceveil">GitHub で見る</a>
+            <a class="button button--ghost" href="#quickstart">クイックスタート</a>
+          </div>
+          <p class="meta">ローカル完結 · APIキー不要 · Node.js 20 以上</p>
+        </div>
+
+        <aside class="spec" aria-label="このページのDNA">
+          <p class="spec__label">このページのDNA <span class="spec__id">dds-lp</span></p>
+          <p class="spec__source"><span>配色・面 ← nodejs.org</span><span>文字・余白 ← digitalgrid.com</span></p>
+          <dl class="spec__list">
+            <div class="spec__row">
+              <dt>h1 / 本文の比率</dt>
+              <dd>3.13</dd>
+            </div>
+            <div class="spec__row">
+              <dt>本文サイズ</dt>
+              <dd>16px</dd>
+            </div>
+            <div class="spec__row">
+              <dt>余白の基準単位</dt>
+              <dd>4px</dd>
+            </div>
+            <div class="spec__row">
+              <dt>1行の文字数(全角)</dt>
+              <dd>20–34</dd>
+            </div>
+            <div class="spec__row">
+              <dt>アクセント面積の上限</dt>
+              <dd>9.3%</dd>
+            </div>
+            <div class="spec__row">
+              <dt>コントラスト合格ペア</dt>
+              <dd>20 / 20</dd>
+            </div>
+          </dl>
+        </aside>
+      </section>
+
+      <!-- Problem: editorial two columns -->
+      <section id="problem" class="section container" aria-labelledby="problem-title">
+        <div class="editorial">
+        <div class="editorial__side">
+          <p class="section-index">01</p>
+          <p class="section-label">課題</p>
+        </div>
+        <div class="editorial__main">
+          <h2 id="problem-title" class="section-title">
+            AIのデザインが似たりよったりになるのは、センスの問題ではない。
+          </h2>
+          <p class="body-text">
+            「モダンでクリーンに」と頼んでも、モデルが返すのは学習データの平均値です。形容詞は測れないので、守らせることも、外れたと気づくこともできません。その結果、どのページにも同じ既定値が現れます。
+          </p>
+          <ol class="slop-list">
+            <li class="slop-list__item">
+              <span class="slop-list__name">紫から青へのグラデーション</span>
+              <span class="slop-list__rule">色相 272–320° の面を検出</span>
+            </li>
+            <li class="slop-list__item">
+              <span class="slop-list__name">均等3カラムの角丸カードと影</span>
+              <span class="slop-list__rule">同じ角丸が9割を超えたら検出</span>
+            </li>
+            <li class="slop-list__item">
+              <span class="slop-list__name">Inter や system-ui のままの本文</span>
+              <span class="slop-list__rule">既定フォントを検出</span>
+            </li>
+            <li class="slop-list__item">
+              <span class="slop-list__name">何でも中央揃え</span>
+              <span class="slop-list__rule">中央揃えが6割を超えたら検出</span>
+            </li>
+            <li class="slop-list__item">
+              <span class="slop-list__name">見出しと本文の差が小さい階層</span>
+              <span class="slop-list__rule">h1 / 本文が 2.0 未満を検出</span>
+            </li>
+          </ol>
+          <p class="body-text">
+            Design DNA Studio は形容詞の代わりに、数値と許容幅で設計を伝えます。外れたら、どの要素がどれだけ外れたかを機械的に指摘します。
+          </p>
+        </div>
+        </div>
+      </section>
+
+      <!-- Features: four ruled rows, no cards -->
+      <section id="features" class="section container" aria-labelledby="features-title">
+        <div class="section-head">
+          <p class="section-index">02</p>
+          <h2 id="features-title" class="section-title">抽出し、混ぜ、並べ、検品する。</h2>
+        </div>
+        <ol class="features">
+          <li class="feature">
+            <div class="feature__name">
+              <span class="feature__num">01</span>
+              <h3 class="feature__title">DNA抽出</h3>
+              <code class="feature__tool">extract_dna</code>
+            </div>
+            <p class="feature__desc">
+              Playwright で参照サイトを実測し、色の面積比、文字サイズの段階、h1 と本文の比率、余白のグリッド、角丸と線の使い方を design-dna.json にまとめます。tokens.css と design.md も同時に生成します。
+            </p>
+            <p class="feature__metric">色差 ΔE2000 ≤ 5 で配色を照合</p>
+          </li>
+          <li class="feature">
+            <div class="feature__name">
+              <span class="feature__num">02</span>
+              <h3 class="feature__title">OKLCH コントラスト補正ブレンド</h3>
+              <code class="feature__tool">blend_dna</code>
+            </div>
+            <p class="feature__desc">
+              2〜3サイトのDNAを、配色・文字組み・余白・面の軸ごとに掛け合わせます。混ぜて読みにくくなった色は、色相を保ったまま OKLCH の明度だけを動かして補正します。
+            </p>
+            <p class="feature__metric">本文 4.5:1、大きな文字 3:1 を自動で確保</p>
+          </li>
+          <li class="feature">
+            <div class="feature__name">
+              <span class="feature__num">03</span>
+              <h3 class="feature__title">並列構図 Arena</h3>
+              <code class="feature__tool">arena</code>
+            </div>
+            <p class="feature__desc">
+              同じ内容を3つの構図で組み、PC と SP の両方で採点して並べます。どの骨格がDNAに合うかを、好みではなくスコアで選べます。
+            </p>
+            <p class="feature__metric">3構図 × 2画面を同時に採点</p>
+          </li>
+          <li class="feature">
+            <div class="feature__name">
+              <span class="feature__num">04</span>
+              <h3 class="feature__title">目と定規の Critic 自動修正ループ</h3>
+              <code class="feature__tool">run_critic</code>
+            </div>
+            <p class="feature__desc">
+              DOM の実測値(定規)とスクリーンショット(目)でページを検品し、違反ごとに使うべきトークンを示します。Claude Code はレポートと画像を読み、エラーが 0 になるまで直し続けます。
+            </p>
+            <p class="feature__metric">3回続けて減らなければ止めて報告</p>
+          </li>
+        </ol>
+      </section>
+
+      <!-- Quick start: three vertical steps -->
+      <section id="quickstart" class="section container" aria-labelledby="quickstart-title">
+        <div class="editorial">
+        <div class="editorial__side">
+          <p class="section-index">03</p>
+          <p class="section-label">導入</p>
+        </div>
+        <div class="editorial__main">
+          <h2 id="quickstart-title" class="section-title">3ステップで、100点合格まで。</h2>
+          <ol class="steps">
+            <li class="step">
+              <p class="step__num">Step 1</p>
+              <h3 class="step__title">ビルドして .mcp.json に登録する</h3>
+              <p class="body-text">
+                リポジトリを手元に置いてビルドし、使いたいプロジェクトの .mcp.json に MCP サーバーとして登録します。
+              </p>
+              <pre class="code"><code>git clone https://github.com/shiro-gg0711/traceveil
+cd traceveil &amp;&amp; npm ci &amp;&amp; npm run build</code></pre>
+              <pre class="code"><code>{
+  "mcpServers": {
+    "design-dna-studio": {
+      "command": "node",
+      "args": ["/path/to/traceveil/dist/server/mcp/main.js"],
+      "env": { "DNA_STUDIO_DIR": "/path/to/traceveil" }
+    }
+  }
+}</code></pre>
+            </li>
+            <li class="step">
+              <p class="step__num">Step 2</p>
+              <h3 class="step__title">参照サイトからルールを作る</h3>
+              <p class="body-text">
+                Claude Code に参照URLを渡すと、extract_dna、blend_dna、get_design_rules の順に呼び出し、tokens.css と design.md をプロジェクトに配置します。
+              </p>
+              <pre class="code"><code>extract_dna   { urls: ["https://a.example/", "https://b.example/"] }
+blend_dna     { name: "my-blend", sources: ["a", "b"], contrast: "fix",
+                axes: { palette: "a", surface: "a", typography: "b", spacing: "b" } }
+get_design_rules { projectOrDnaId: "my-blend" }</code></pre>
+            </li>
+            <li class="step">
+              <p class="step__num">Step 3</p>
+              <h3 class="step__title">Critic が合格を出すまで回す</h3>
+              <p class="body-text">
+                ローカルで表示したページに run_critic をかけます。レポートの判定と差分、比較画像と違反箇所の切り抜きを読み、トークンで直して再実行。エラーが 0 になれば完了です。
+              </p>
+              <pre class="code"><code>run_critic { targetUrl: "http://localhost:5173/", dnaId: "my-blend" }
+# PASS — score 100/100 — 0 errors</code></pre>
+            </li>
+          </ol>
+        </div>
+        </div>
+      </section>
+
+      <!-- Results: before / after numbers -->
+      <section id="results" class="section container" aria-labelledby="results-title">
+        <div class="section-head">
+          <p class="section-index">04</p>
+          <h2 id="results-title" class="section-title">数字で見る、修正ループの前と後。</h2>
+        </div>
+        <div class="results">
+          <div class="result">
+            <p class="result__case">nodejs.org のDNAで作ったサンプルLP</p>
+            <p class="result__score">
+              <span class="result__before">0</span>
+              <span class="result__arrow" aria-hidden="true">→</span>
+              <span class="result__after">99</span>
+            </p>
+            <p class="result__note">スコア。違反 59 件が 2 回の実行で 1 件(警告)に。</p>
+          </div>
+          <div class="result">
+            <p class="result__case">digitalgrid.com のDNAで作ったサンプルLP</p>
+            <p class="result__score">
+              <span class="result__before">94</span>
+              <span class="result__arrow" aria-hidden="true">→</span>
+              <span class="result__after">100</span>
+            </p>
+            <p class="result__note">スコア。見落としやすい絵文字アイコンも検出して解消。</p>
+          </div>
+          <div class="result">
+            <p class="result__case">このページ(dds-lp ブレンド)</p>
+            <p class="result__score">
+              <span class="result__after" data-final-score>100</span>
+            </p>
+            <p class="result__note" data-final-note>PC 1440px・SP 390px ともにエラー 0。</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer CTA -->
+    <footer class="footer">
+      <div class="container footer__inner">
+        <h2 class="footer__title">次のページは、<br />あなたが選んだプロのDNAで。</h2>
+        <div class="footer__body">
+          <p class="body-text">
+            参照URLを渡すだけで、数値のルールと自動検品がそろいます。データはすべて手元の JSON とスクリーンショットに保存されます。
+          </p>
+          <div class="actions">
+            <a class="button button--primary" href="https://github.com/shiro-gg0711/traceveil">GitHub で見る</a>
+            <a class="button button--ghost" href="#quickstart">クイックスタート</a>
+          </div>
+        </div>
+      </div>
+      <div class="container">
+        <p class="meta footer__base">Design DNA Studio — ローカルで動く設計DNAツール</p>
+      </div>
+    </footer>
+  </body>
+</html>
