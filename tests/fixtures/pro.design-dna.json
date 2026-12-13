@@ -32,6 +32,7 @@
         "usageCount": 1
       }
     ],
+    "allowedColors": [],
     "neutralAreaRatio": 0.9964,
     "accentAreaRatio": 0.0036,
     "accentHueCount": 1
@@ -107,7 +108,7 @@
     "emojiIconCount": 0,
     "defaultFontPrimary": 0
   },
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "source": {
     "url": "https://fixture.test/pro.html",
     "capturedAt": "2026-12-12T00:00:00.000Z",

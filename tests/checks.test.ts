@@ -31,6 +31,30 @@ describe('checks', () => {
     expect(v?.fix).toBe('color: #111827 → var(--color-text) (#1a1a1a)');
   });
 
+  it('color.off-palette accepts allowedColors but still flags other colors', () => {
+    const withAllowed = {
+      ...dna,
+      color: {
+        ...dna.color,
+        allowedColors: [{ hex: '#111827', role: 'text' as const, areaRatio: 0, usageCount: 1 }],
+      },
+    };
+    const p = mutate((x) =>
+      x.elements.push(
+        text('Badge', { color: 'rgb(17, 24, 39)' }),
+        text('Other', { color: 'rgb(0, 128, 255)' }),
+      ),
+    );
+    const vs = runChecks({
+      page: p,
+      measured: analyzePage(p),
+      dna: withAllowed,
+      tokens: buildTokens(withAllowed),
+    });
+    const off = vs.filter((v) => v.check === 'color.off-palette').map((v) => v.actual);
+    expect(off).toEqual(['#0080ff']);
+  });
+
   it('color.accent-area and color.accent-hues', () => {
     const p = mutate((x) => {
       x.pixels.push(

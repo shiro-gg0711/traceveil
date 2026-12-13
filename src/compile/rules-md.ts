@@ -28,6 +28,11 @@ export function compileRulesMd(
     '## Hard rules (checked by `npm run dna -- critique`)',
     '',
     `- Colors: only the palette, ΔE2000 ≤ ${TOL.paletteDeltaE} (${palette}).`,
+    ...(dna.color.allowedColors.length
+      ? [
+          `- Allowed low-usage colors (not tokenized; only where the reference uses them, e.g. badges, code): ${dna.color.allowedColors.map((p) => p.hex).join(', ')}.`,
+        ]
+      : []),
     `- Accent area ≤ ${pct(dna.color.accentAreaRatio * TOL.accentAreaFactor)} of the page (reference ${pct(dna.color.accentAreaRatio)}).`,
     `- Accent hues ≤ ${dna.color.accentHueCount + TOL.accentHueSlack} (reference ${dna.color.accentHueCount}).`,
     `- Font sizes: only the scale ${t.scale.map((s) => `${s}px`).join(', ')} (± ${TOL.fontSizePx}px). Body ${t.bodySize}px.`,

@@ -70,6 +70,7 @@ function mk(d: Draft): Violation {
 function offPalette(ctx: CheckContext): Violation[] {
   const backdrop = pageBackdrop(ctx.page);
   const palette = ctx.dna.color.palette.map((p) => rgbToLab(hexToRgb(p.hex)));
+  const allowed = ctx.dna.color.allowedColors.map((p) => rgbToLab(hexToRgb(p.hex)));
   const out: Violation[] = [];
   const test = (el: CollectedElement, property: string, css: string, role: string) => {
     const c = parseCssColor(css);
@@ -78,6 +79,7 @@ function offPalette(ctx: CheckContext): Violation[] {
     const lab = rgbToLab(hexToRgb(hex));
     const min = Math.min(...palette.map((p) => deltaE2000(p, lab)));
     if (min <= TOL.paletteDeltaE) return;
+    if (allowed.some((p) => deltaE2000(p, lab) <= TOL.paletteDeltaE)) return;
     const token = nearestColorToken(ctx.tokens, hex, role);
     out.push(
       mk({
@@ -86,7 +88,7 @@ function offPalette(ctx: CheckContext): Violation[] {
         el,
         property,
         actual: hex,
-        expected: `palette color within ΔE2000 ${TOL.paletteDeltaE} (nearest ΔE ${round(min, 1)})`,
+        expected: `palette or allowed color within ΔE2000 ${TOL.paletteDeltaE} (nearest palette ΔE ${round(min, 1)})`,
         token,
         fix: `${property}: ${hex} → ${tokenRef(token)}`,
       }),

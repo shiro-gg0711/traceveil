@@ -45,6 +45,17 @@ describe('analyzers', () => {
     expect(c.palette.length).toBeLessThanOrEqual(12);
   });
 
+  it('color: colors beyond the 12-color palette go to allowedColors (not tokenized)', () => {
+    const extra = Array.from({ length: 15 }, (_, i) =>
+      text(`badge ${i}`, { color: `rgb(${20 + i * 15}, ${200 - i * 12}, ${(i * 37) % 255})` }),
+    );
+    const c = analyzeColor(page([...referencePage().elements, ...extra]));
+    expect(c.palette).toHaveLength(12);
+    expect(c.allowedColors.length).toBeGreaterThan(0);
+    const all = [...c.palette, ...c.allowedColors].map((p) => p.hex);
+    expect(new Set(all).size).toBe(all.length);
+  });
+
   it('buildDna produces a schema-valid DNA with every default Anti-Slop rule', () => {
     const dna = buildDna(referencePage(), meta);
     expect(DesignDna.safeParse(dna).success).toBe(true);
@@ -84,7 +95,7 @@ describe('normalizeShadow', () => {
 describe('schema', () => {
   it('rejects invalid DNA shapes', () => {
     const dna = buildDna(referencePage(), meta);
-    expect(DesignDna.safeParse({ ...dna, schemaVersion: 2 }).success).toBe(false);
+    expect(DesignDna.safeParse({ ...dna, schemaVersion: 1 }).success).toBe(false);
     expect(DesignDna.safeParse({ ...dna, color: { ...dna.color, accentAreaRatio: 1.5 } }).success).toBe(
       false,
     );

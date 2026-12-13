@@ -17,7 +17,8 @@ import { round } from '../../core/stats.js';
 
 /** ΔE2000 below which two colors are the same palette entry. */
 export const PALETTE_MERGE_DE = 5;
-const MAX_PALETTE = 12;
+export const MAX_PALETTE = 12;
+export const MAX_ALLOWED = 24;
 
 interface Usage {
   hex: string;
@@ -129,7 +130,7 @@ export function analyzeColor(page: CollectedPage) {
     if (best) area.set(best, (area.get(best) ?? 0) + bin.count);
   }
   const totalUsage = clusters.reduce((a, c) => a + c.usageCount, 0) || 1;
-  const palette: PaletteColor[] = clusters
+  const ranked: PaletteColor[] = clusters
     .map((c) => ({
       hex: c.hex,
       role: roleOf(c),
@@ -140,11 +141,12 @@ export function analyzeColor(page: CollectedPage) {
       (a, b) =>
         b.areaRatio + b.usageCount / totalUsage - (a.areaRatio + a.usageCount / totalUsage) ||
         a.hex.localeCompare(b.hex),
-    )
-    .slice(0, MAX_PALETTE);
+    );
+  const palette = ranked.slice(0, MAX_PALETTE);
   const accentHues = palette.filter((p) => p.role === 'accent').map((p) => rgbToOklch(hexToRgb(p.hex)).h);
   return {
     palette,
+    allowedColors: ranked.slice(MAX_PALETTE, MAX_PALETTE + MAX_ALLOWED),
     neutralAreaRatio: round(neutralPx / totalPixels, 4),
     accentAreaRatio: round(accentPx / totalPixels, 4),
     accentHueCount: countHueGroups(accentHues),

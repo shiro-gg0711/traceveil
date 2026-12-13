@@ -43,7 +43,7 @@ animations are disabled before measuring.
 
 | Dimension | Metric | How |
 |-----------|--------|-----|
-| Color | palette (≤ 12 clusters), per-color **area ratio**, role (`background/surface/text/accent/border`) | Pixel histogram of full-page screenshot, clustered in OKLab (ΔE2000 ≤ 5 merged); role from computed-style usage |
+| Color | palette (≤ 12 clusters), per-color **area ratio**, role (`background/surface/text/accent/border`); `allowedColors` (next ≤ 24 low-usage clusters, not tokenized) | Pixel histogram of full-page screenshot, clustered in OKLab (ΔE2000 ≤ 5 merged); role from computed-style usage |
 | Color | neutral vs accent area ratio, accent hue count | Accent = chroma > 0.08 in OKLCH |
 | Typography | font families + usage ratio, size scale (distinct px), body size, h1 size, **jump ratio `h1/body`**, fitted scale ratio, weights, line-heights (body/heading), heading letter-spacing | Computed styles of text-bearing elements, weighted by text length |
 | Spacing | base unit (GCD-like fit: 4 or 8 or detected), spacing scale, **on-grid ratio**, median section gap | margin/padding/gap values; section = direct children of `main`/`body` with height > 200px |
@@ -89,7 +89,7 @@ Loop protocol (documented in generated `.claude/rules/design.md`):
 
 | Check id | Fails when (default tolerance) | Severity |
 |----------|-------------------------------|----------|
-| `color.off-palette` | element color/background ΔE2000 > 5 from every DNA palette color | error |
+| `color.off-palette` | element color/background ΔE2000 > 5 from every DNA palette and `allowedColors` color | error |
 | `color.accent-area` | accent area ratio > DNA value × 1.5 | error |
 | `color.accent-hues` | distinct accent hues > DNA count + 1 | warn |
 | `type.off-scale` | font-size not in DNA scale (± 0.5px) | error |
@@ -155,7 +155,7 @@ ratios as 0–1 floats unless named `*Ratio` for a quotient (e.g. `jumpRatio = 3
 
 ```jsonc
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "source": {
     "url": "https://example.com/",
     "capturedAt": "2026-12-12T19:30:00Z",
@@ -168,6 +168,9 @@ ratios as 0–1 floats unless named `*Ratio` for a quotient (e.g. `jumpRatio = 3
       { "hex": "#0a0a0a", "role": "text",       "areaRatio": 0.06, "usageCount": 412 },
       { "hex": "#ffffff", "role": "background", "areaRatio": 0.78, "usageCount": 88 },
       { "hex": "#ff5a1f", "role": "accent",     "areaRatio": 0.02, "usageCount": 14 }
+    ],
+    "allowedColors": [             // clusters ranked after the palette (≤ 24): accepted by checks, never tokens
+      { "hex": "#0550ae", "role": "accent",     "areaRatio": 0.0001, "usageCount": 2 }
     ],
     "neutralAreaRatio": 0.95,
     "accentAreaRatio": 0.02,
@@ -254,7 +257,8 @@ Analyzers and checks are **pure functions** over collected data (`CollectedPage`
 unit-tested without a browser. Only `extract/browser.ts` and `collect.ts` touch Playwright.
 
 Dependencies (intended, keep to this list): `playwright`, `zod`, `hono`, `@hono/node-server`, `pngjs`,
-`react`, `react-dom`, `vite`, `@vitejs/plugin-react`, `typescript`, `tsx`, `vitest`, `@biomejs/biome`.
+`react`, `react-dom`, `vite`, `@vitejs/plugin-react`, `typescript`, `tsx`, `vitest`, `@biomejs/biome`,
+and type-only `@types/node`, `@types/pngjs`, `@types/react`, `@types/react-dom` (approved 2026-12-13).
 
 ## 7. Definition of Done
 
