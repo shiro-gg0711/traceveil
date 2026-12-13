@@ -183,6 +183,17 @@ describe('mcp tools', () => {
       expect(rules).toContain('## Never (Anti-Slop)');
       await expect(readFile(join(project, 'app', 'tokens.css'), 'utf8')).resolves.toContain(':root {');
       expect(r.json.next).toContain('run_critic');
+      // allowedColors (schema v3) reach the rules file but never tokens.css.
+      const allowed = { ...fixture.color.palette[0], hex: '#c0ffee', areaRatio: 0.001 };
+      const withAllowed = { ...fixture, color: { ...fixture.color, allowedColors: [allowed] } };
+      await mkdir(join(root, 'refs', 'allowed'), { recursive: true });
+      await writeFile(join(root, 'refs', 'allowed', 'design-dna.json'), JSON.stringify(withAllowed));
+      const a = await callTool(rpc, 'apply_design_rules', { dnaId: 'allowed' });
+      expect(a.isError).toBe(false);
+      const allowedRules = await readFile(join(project, '.claude', 'rules', 'design.md'), 'utf8');
+      expect(allowedRules).toContain('Allowed low-usage colors');
+      expect(allowedRules).toContain('#c0ffee');
+      await expect(readFile(join(project, 'tokens.css'), 'utf8')).resolves.not.toContain('#c0ffee');
       for (const outDir of ['../escape', '/tmp/abs']) {
         const bad = await callTool(rpc, 'apply_design_rules', { dnaId: 'example.com', outDir });
         expect(bad.isError).toBe(true);
