@@ -1,7 +1,7 @@
 # Design DNA Studio — SPEC (Phase 1)
 
-> Status: v0.4 (2026-12-13). Phase 1 = spec, Phase 2 = MVP (CLI/API/viewer), Phase 3 = MCP server, Design Arena,
-> contrast check (§3.9–3.11), Phase 4 = DNA blending (§3.12).
+> Status: v0.5 (2026-12-13). Phase 1 = spec, Phase 2 = MVP (CLI/API/viewer), Phase 3 = MCP server, Design Arena,
+> contrast check (§3.9–3.11), Phase 4 = DNA blending (§3.12), Phase 5 = agent distribution (§3.13); desktop app (§3.14).
 
 ## 1. Goal
 
@@ -142,15 +142,17 @@ Merged into every DNA unless the reference itself measurably uses the pattern (t
 
 ### 3.9 MCP server (Phase 3)
 
-`npm run mcp` (dev) or `node dist/server/mcp/main.js` (after `npm run build`): stdio MCP server built on
-`@modelcontextprotocol/server`. It `chdir`s to the studio directory (`DNA_STUDIO_DIR`, default the package root), so
-data stays in `<studio>/.dna` whichever project calls it. Every returned file is `{ path, absPath }`: `path` relative to
-the studio root (as in reports), `absPath` for the caller's Read tool. stdout carries JSON-RPC only (logs → stderr).
+`npm run mcp` (dev), `node dist/server/mcp/main.js` (after `npm run build`), or the `design-dna-mcp` bin
+(`npx -y --package=github:shiro-gg0711/traceveil design-dna-mcp`, §3.13): stdio MCP server built on
+`@modelcontextprotocol/server`. It works in the calling project (its cwd, or `DNA_STUDIO_DIR` when set), so data lives
+in `<project>/.dna`. Every returned file is `{ path, absPath }`: `path` relative to that directory (as in reports),
+`absPath` for the caller's Read tool. stdout carries JSON-RPC only (logs → stderr).
 
 | Tool | Input | Output |
 |------|-------|--------|
 | `extract_dna` | `urls: string[1..5]`, `names?: string[]`, `viewport?` | `results[]: { url, dnaId, ok, error?, files {dna, tokensCss, designMd}, summary, ms }`; one DNA per URL, written to `.dna/refs/<dnaId>/{design-dna.json,tokens.css,design.md}`. A failing URL does not fail the others. |
 | `get_design_rules` | `projectOrDnaId` (DNA id, Arena id, or design-dna.json path) | `{ dnaId, files, summary, tokensCss, designMd }` (recompiled from the DNA) |
+| `apply_design_rules` | `dnaId`, `outDir?` (relative, inside the project; default `.`) | `{ dnaId, files {tokensCss, rules}, next }`; writes `<outDir>/tokens.css` and `<outDir>/.claude/rules/design.md` (overwrites). Absolute or `..` paths are tool errors. |
 | `run_critic` | `targetUrl` (http(s)/file), `dnaId`, `viewport?` | `{ runId, verdict, exitCode, score, counts, delta, violations (≤ 20), violationsTotal, images[], reportMd, critiquePrompt, next }` |
 | `blend_dna` (Phase 4) | `name`, `sources: string[2..3]`, `axes {palette, typography, spacing, surface}`, `accent?`, `contrast?: fix\|strict`, `dryRun?` | `{ ok, written, dnaId, axes, accent, files {dna, tokensCss, designMd, blendJson} \| null, contrast, summary, tokensCss, designMd, next }` (§3.12) |
 
@@ -222,7 +224,16 @@ Contrast integrity (WCAG 2.x, after hex rounding). Light/dark = relative luminan
   audit, summary, tokensCss, designMd); viewer "Blend" page (source checkboxes, one select per axis, live preview of
   palette, contrast pairs, type scale and tokens.css, Save).
 
-### 3.13 Desktop app
+### 3.13 Agent distribution (Phase 5)
+
+- Package: `bin` `design-dna` (CLI) and `design-dna-mcp`; `prepare` builds `dist/server`, so a git install
+  (`npx -y --package=github:shiro-gg0711/traceveil …`) works without npm publishing. `files` = `dist/server`.
+- Claude Code plugin in `plugin/` (marketplace `.claude-plugin/marketplace.json` at the repo root): `.mcp.json` runs the
+  bin via npx (`DESIGN_DNA_PKG` overrides the package spec), skill `design-dna` (tools + fix loop, model-invoked),
+  user skills `dna-extract`, `dna-apply`, `dna-critique` (fix loop, ≤ 6 runs).
+- Chromium is not bundled: a missing browser is a tool error naming `npx -y playwright@<pinned> install chromium`.
+
+### 3.14 Desktop app
 
 A standalone Electron app for people without a Node/Playwright setup. It adds no new core logic: the main process
 (`desktop/main.ts`) starts the same Hono app in-process on `127.0.0.1:<free port>` and opens the built viewer.
@@ -241,7 +252,7 @@ A standalone Electron app for people without a Node/Playwright setup. It adds no
 
 ## 4. Out of scope (MVP)
 
-- Screenshot input (local HTML files: desktop app only, as `file://`, §3.13); authenticated or bot-protected pages.
+- Screenshot input (local HTML files: desktop app only, as `file://`, §3.14); authenticated or bot-protected pages.
 - Claude API (or any VLM) auto-critique; image similarity metrics (SSIM etc.).
 - Tailwind preset, Figma. (MCP server: added in Phase 3, §3.9.)
 - Multiple viewports / responsive DNA; dark mode; motion/animation DNA.

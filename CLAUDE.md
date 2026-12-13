@@ -13,7 +13,7 @@ Full spec: `SPEC.md` (read it before changing scope, schemas, or checks).
 ## Status
 
 MVP implemented (CLI + API + viewer); Phase 3 adds the MCP server, Design Arena and `a11y.contrast`;
-Phase 4 adds DNA blending (`blend`, `blend_dna`, viewer Blend page); the Electron desktop app is SPEC §3.13. The scripts below are the contract; if one is missing, add it with
+Phase 4 adds DNA blending (`blend`, `blend_dna`, viewer Blend page); Phase 5 ships it to agents (`plugin/`, npx bins, `apply_design_rules`); the Electron desktop app is SPEC §3.14. The scripts below are the contract; if one is missing, add it with
 exactly this name — do not invent another. Real-site smoke results: `docs/smoke.md`.
 
 ## Setup
@@ -33,7 +33,7 @@ npx playwright install chromium      # local machines only (see Gotchas for clou
 | Single unit test | `npx vitest run tests/<file>.test.ts -t "<name>"` |
 | Playwright e2e (offline fixtures) | `npm run test:e2e` → `vitest run --config vitest.e2e.config.ts` |
 | Single e2e test | `npx vitest run --config vitest.e2e.config.ts e2e/<file>.e2e.test.ts` |
-| Build (server + viewer) | `npm run build` → `tsc -p tsconfig.build.json && vite build` |
+| Build (server + viewer) | `npm run build` → `build:server` (`tsc -p tsconfig.build.json`) + `vite build` |
 | Desktop app (dev run) | `npm run desktop` → build + `electron .` |
 | Desktop installer (current OS) | `npm run dist:desktop` → `release/` (CI: `.github/workflows/desktop.yml` on `v*` tags) |
 | Everything (CI gate) | `npm run verify` → lint + typecheck + test + test:e2e |
@@ -72,6 +72,7 @@ src/critique/  pure checks, report + image writers
 src/blend/     DNA blending: merge.ts (axes), contrast.ts (WCAG pair audit + OKLCH lightness fix), index.ts (files)
 src/arena/     Design Arena: schema, token-only layouts, runArena (critique at PC + SP)
 src/mcp/       MCP server: tools.ts (handlers, unit-tested), server.ts (registration), main.ts (stdio)
+plugin/        Claude Code plugin: .mcp.json (npx), skills/ (design-dna, dna-extract, dna-apply, dna-critique)
 src/cli.ts     CLI entry      src/server/  Hono API      web/  React viewer (web/src/Arena.tsx)
 desktop/       Electron main.ts (in-process API, IPC) + preload.cjs (window.desktop; types in web/src/desktop.ts)
 tests/         unit tests     e2e/         fixtures/*.html + *.e2e.test.ts
@@ -110,7 +111,10 @@ tests/         unit tests     e2e/         fixtures/*.html + *.e2e.test.ts
 - Screenshot tiles must be ≤ 1568 px on the long edge so they are not downscaled when read as images.
 - `deviceScaleFactor: 1` for all measurement screenshots (px values must match CSS px).
 - MCP stdio: never write to stdout from server code (main.ts redirects console.log to stderr). Paths returned to
-  other projects need `absPath`; the server chdirs to the studio dir (`DNA_STUDIO_DIR`).
+  other projects need `absPath`; the server works in the caller's cwd (`DNA_STUDIO_DIR` overrides), not this repo.
+- Distribution: `plugin/` (Claude Code plugin) + `.claude-plugin/marketplace.json`; `prepare` builds `dist/server` so
+  `npx --package=github:…` works. Validate with `claude plugin validate plugin && claude plugin validate .`. Keep
+  `PLAYWRIGHT_VERSION` in `src/extract/browser.ts` equal to the pinned `playwright` (a test checks it).
 - Arena critique runs pass `updateLatest: false` so they never move `.dna/runs/latest.json` (the fix-loop pointer).
 - Blends are written only when every contrast pair passes (strict mode writes nothing on failure). A blend name may
   not equal a source id; the reference screenshots come from the `surface` source.

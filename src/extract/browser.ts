@@ -7,6 +7,9 @@ import { COLLECT_SCRIPT } from './collect.js';
 /** Full-page screenshots are clipped to this height (px) to bound memory and output size. */
 export const MAX_CAPTURE_HEIGHT = 16000;
 const FALLBACK_CHROMIUM = '/opt/pw-browsers/chromium';
+/** Must equal the pinned `playwright` version in package.json (a unit test checks it). */
+export const PLAYWRIGHT_VERSION = '1.63.0';
+export const INSTALL_CHROMIUM = `npx -y playwright@${PLAYWRIGHT_VERSION} install chromium`;
 const FREEZE_CSS =
   '*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}';
 
@@ -33,7 +36,7 @@ export function isMissingBrowserError(err: unknown): boolean {
 export class NoBrowserError extends Error {
   constructor() {
     super(
-      'No Chromium found: install Google Chrome or Microsoft Edge, or run `npx playwright install --only-shell chromium`',
+      `Chromium for Playwright ${PLAYWRIGHT_VERSION} is not installed (and no Google Chrome or Microsoft Edge was found). Run once on this machine: ${INSTALL_CHROMIUM}`,
     );
     this.name = 'NoBrowserError';
   }
