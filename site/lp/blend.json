@@ -5,12 +5,12 @@
     {
       "id": "nodejs",
       "url": "https://nodejs.org/en",
-      "dnaHash": "ea44d84ee0d76cf7bd243b0fcc6a7e2c56c338cb3f8b701b1697234b365bfe1b"
+      "dnaHash": "b77e8f7ee05092bb97f19bdddf2e143ee8b66f6b0b60ff6f524f69a8e223d4a0"
     },
     {
       "id": "digitalgrid",
       "url": "https://www.digitalgrid.com/",
-      "dnaHash": "787f0ec66881b5c98921d3f83890e3ee3a8cda2cc2ca81d3d3b154305070934d"
+      "dnaHash": "9e13bde616dec39e06c276ac364b5f7267684ffc58a81b647c2412e3cf13dd1d"
     }
   ],
   "axes": {

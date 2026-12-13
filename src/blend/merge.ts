@@ -13,6 +13,7 @@ export interface BlendPicks {
 }
 
 export const PALETTE_MAX = 12;
+export const ALLOWED_MAX = 24;
 
 /** Base palette (non-accent roles) from one DNA, accents from another; capped at PALETTE_MAX. */
 export function mixPalette(base: DesignDna, accent: DesignDna): PaletteColor[] {
@@ -22,6 +23,34 @@ export function mixPalette(base: DesignDna, accent: DesignDna): PaletteColor[] {
     .sort((a, b) => b.areaRatio - a.areaRatio)
     .slice(0, Math.max(0, PALETTE_MAX - neutrals.length));
   return [...neutrals, ...accents].map((p) => ({ ...p }));
+}
+
+/**
+ * allowedColors (low-usage, never tokenized) follow the color axes: the palette source's own list, plus, with an
+ * accent override, the accent source's low-usage accents and any accents cut by the palette cap. Not contrast-audited
+ * (they are not tokens). Deduplicated by hex, palette colors excluded, capped at ALLOWED_MAX.
+ */
+export function mixAllowedColors(
+  base: DesignDna,
+  accent: DesignDna,
+  palette: PaletteColor[],
+): PaletteColor[] {
+  const pool =
+    base === accent
+      ? base.color.allowedColors
+      : [
+          ...base.color.allowedColors.filter((p) => p.role !== 'accent'),
+          ...accent.color.palette.filter((p) => p.role === 'accent'),
+          ...accent.color.allowedColors.filter((p) => p.role === 'accent'),
+        ];
+  const seen = new Set(palette.map((p) => p.hex));
+  const out: PaletteColor[] = [];
+  for (const p of pool) {
+    if (seen.has(p.hex)) continue;
+    seen.add(p.hex);
+    out.push({ ...p });
+  }
+  return out.slice(0, ALLOWED_MAX);
 }
 
 export function blendDna(
@@ -40,10 +69,13 @@ export function blendDna(
   const S = get(picks.spacing);
   const U = get(picks.surface);
 
-  const { palette, audit } = auditContrast(mixPalette(P.dna, A.dna), mode);
+  const mixed = mixPalette(P.dna, A.dna);
+  const allowedColors = mixAllowedColors(P.dna, A.dna, mixed);
+  const { palette, audit } = auditContrast(mixed, mode);
   const measured = {
     color: {
       palette,
+      allowedColors,
       neutralAreaRatio: P.dna.color.neutralAreaRatio,
       accentAreaRatio: A.dna.color.accentAreaRatio,
       accentHueCount: A.dna.color.accentHueCount,
