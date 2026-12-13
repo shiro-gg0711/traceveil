@@ -18,10 +18,12 @@ import { round } from '../../core/stats.js';
 
 /** ΔE2000 below which two colors are the same palette entry. */
 export const PALETTE_MERGE_DE = 5;
-const MAX_PALETTE = 12;
+export const MAX_PALETTE = 12;
+export const MAX_ALLOWED = 24;
 /**
  * Accent clusters smaller than this page share are noise (icons, syntax highlighting, anti-aliasing)
- * unless controls, links or headings use them at least ACCENT_MIN_UI_USES times.
+ * unless controls, links or headings use them at least ACCENT_MIN_UI_USES times. Noise accents are
+ * kept out of the palette (and the accent hue count) but still listed in allowedColors.
  */
 export const ACCENT_MIN_AREA = 0.002;
 export const ACCENT_MIN_UI_USES = 2;
@@ -184,7 +186,7 @@ export function analyzeColor(page: CollectedPage) {
     if (best) area.set(best, (area.get(best) ?? 0) + bin.count);
   }
   const totalUsage = clusters.reduce((a, c) => a + c.usageCount, 0) || 1;
-  const palette: PaletteColor[] = clusters
+  const ranked = clusters
     .map((c) => ({
       hex: c.hex,
       role: roles.get(c) ?? 'border',
@@ -192,18 +194,25 @@ export function analyzeColor(page: CollectedPage) {
       usageCount: c.usageCount,
       uiCount: c.uiCount,
     }))
-    // Tiny chromatic specks (icons, anti-aliasing, one-off links) are not accents of the system.
-    .filter((p) => p.role !== 'accent' || p.areaRatio >= ACCENT_MIN_AREA || p.uiCount >= ACCENT_MIN_UI_USES)
-    .map(({ uiCount: _ui, ...p }) => p)
     .sort(
       (a, b) =>
         b.areaRatio + b.usageCount / totalUsage - (a.areaRatio + a.usageCount / totalUsage) ||
         a.hex.localeCompare(b.hex),
-    )
-    .slice(0, MAX_PALETTE);
+    );
+  // Tiny chromatic specks (icons, syntax highlighting, one-off links) are not accents of the system.
+  const isNoiseAccent = (p: (typeof ranked)[number]) =>
+    p.role === 'accent' && p.areaRatio < ACCENT_MIN_AREA && p.uiCount < ACCENT_MIN_UI_USES;
+  const strip = ({ uiCount: _ui, ...p }: (typeof ranked)[number]): PaletteColor => p;
+  const core = ranked.filter((p) => !isNoiseAccent(p)).slice(0, MAX_PALETTE);
+  const palette = core.map(strip);
+  const allowedColors = ranked
+    .filter((p) => !core.includes(p))
+    .slice(0, MAX_ALLOWED)
+    .map(strip);
   const accentHues = palette.filter((p) => p.role === 'accent').map((p) => rgbToOklch(hexToRgb(p.hex)).h);
   return {
     palette,
+    allowedColors,
     neutralAreaRatio: round(neutralPx / totalPixels, 4),
     accentAreaRatio: round(accentPx / totalPixels, 4),
     accentHueCount: countHueGroups(accentHues),

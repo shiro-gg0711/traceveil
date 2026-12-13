@@ -74,6 +74,62 @@
         "usageCount": 1
       }
     ],
+    "allowedColors": [
+      {
+        "hex": "#0a3069",
+        "role": "accent",
+        "areaRatio": 0.0005,
+        "usageCount": 18
+      },
+      {
+        "hex": "#cf222e",
+        "role": "accent",
+        "areaRatio": 0.0001,
+        "usageCount": 7
+      },
+      {
+        "hex": "#0550ae",
+        "role": "accent",
+        "areaRatio": 0.0001,
+        "usageCount": 3
+      },
+      {
+        "hex": "#0c7bb3",
+        "role": "accent",
+        "areaRatio": 0.0006,
+        "usageCount": 1
+      },
+      {
+        "hex": "#fad9b0",
+        "role": "border",
+        "areaRatio": 0.0004,
+        "usageCount": 1
+      },
+      {
+        "hex": "#bce6fc",
+        "role": "border",
+        "areaRatio": 0.0002,
+        "usageCount": 1
+      },
+      {
+        "hex": "#2c682c",
+        "role": "accent",
+        "areaRatio": 0.0001,
+        "usageCount": 1
+      },
+      {
+        "hex": "#066291",
+        "role": "accent",
+        "areaRatio": 0,
+        "usageCount": 1
+      },
+      {
+        "hex": "#8b4d04",
+        "role": "accent",
+        "areaRatio": 0,
+        "usageCount": 1
+      }
+    ],
     "neutralAreaRatio": 0.919,
     "accentAreaRatio": 0.0619,
     "accentHueCount": 3
@@ -192,10 +248,10 @@
     "emojiIconCount": 0,
     "defaultFontPrimary": 0
   },
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "source": {
     "url": "https://nodejs.org/en",
-    "capturedAt": "2026-12-13T15:08:41.185Z",
+    "capturedAt": "2026-12-13T16:00:11.079Z",
     "viewport": {
       "width": 1440,
       "height": 900

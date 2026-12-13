@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { isAbsolute, join } from 'node:path';
 import { InMemoryTransport } from '@modelcontextprotocol/server';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { DesignDna } from '../src/core/schema.js';
+import { DesignDna, SCHEMA_VERSION } from '../src/core/schema.js';
 import type { CritiqueOptions, CritiqueResult } from '../src/critique/index.js';
 import type { ExtractOptions } from '../src/extract/index.js';
 import { createMcpServer } from '../src/mcp/server.js';
@@ -60,7 +60,7 @@ const fakeCritique = async (o: CritiqueOptions): Promise<CritiqueResult> => {
     dir,
     reportMdPath: join(dir, 'report.md'),
     report: {
-      schemaVersion: 2,
+      schemaVersion: SCHEMA_VERSION,
       runId: '20261213-000000',
       createdAt: '2026-12-13T00:00:00.000Z',
       targetUrl: o.url,
