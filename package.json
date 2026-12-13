@@ -33,7 +33,10 @@
     "verify": "npm run lint && npm run typecheck && npm test && npm run test:e2e",
     "mcp": "tsx src/mcp/main.ts",
     "build:server": "tsc -p tsconfig.build.json",
-    "prepare": "npm run build:server"
+    "prepare": "npm run build:server",
+    "build:desktop": "npm run build && tsc -p tsconfig.desktop.json",
+    "desktop": "npm run build:desktop && electron .",
+    "dist:desktop": "npm run build:desktop && electron-builder"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",
@@ -52,9 +55,13 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
     "vitest": "^5.1.2"
-  }
+  },
+  "main": "dist/electron/desktop/main.js",
+  "author": "shiro-gg0711"
 }

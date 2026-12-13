@@ -75,6 +75,20 @@ PC 1440 and SP 390. Results are in `.dna/arenas/<id>/result.json`; the viewer's 
 side with scores and violations, and **Adopt this** records the chosen variant. Add your own pages as
 `{ "id": "mine", "url": "http://localhost:5173/" }` variants in an `arena.json` (see `SPEC.md` §3.10).
 
+## Desktop app
+
+No Node setup needed: download the installer for your OS from GitHub Releases (built by
+`.github/workflows/desktop.yml` on `v*` tags; unsigned, so macOS/Windows warn on first launch). Everything in the
+viewer works from the window: extract, critique (including a local `.html` file), Blend, Arena, and exporting
+`tokens.css` + `.claude/rules/design.md` into a project folder. The app uses your installed Chrome or Edge; if
+neither exists it offers a one-click Chromium download (~100 MB). Data lives in the app's user-data folder
+("Open data folder").
+
+```bash
+npm run desktop        # run from source
+npm run dist:desktop   # installer for the current OS → release/
+```
+
 ## Verification
 
 ```bash

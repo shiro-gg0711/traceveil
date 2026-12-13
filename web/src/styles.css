@@ -176,6 +176,30 @@ button:disabled {
   opacity: 0.5;
   cursor: default;
 }
+button.secondary {
+  background: var(--c-surface);
+  color: var(--c-accent);
+}
+form button.secondary {
+  display: block;
+  margin-bottom: var(--s-2);
+}
+.panel.desktop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s-3);
+  max-width: 744px;
+  margin-top: var(--s-3);
+}
+.panel.desktop p {
+  margin: var(--s-1) 0 0;
+}
+.panel.desktop .actions {
+  display: flex;
+  gap: var(--s-1);
+  flex-shrink: 0;
+}
 button.link {
   border: 0;
   background: none;

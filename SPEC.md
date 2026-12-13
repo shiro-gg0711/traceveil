@@ -1,7 +1,7 @@
 # Design DNA Studio — SPEC (Phase 1)
 
 > Status: v0.5 (2026-12-13). Phase 1 = spec, Phase 2 = MVP (CLI/API/viewer), Phase 3 = MCP server, Design Arena,
-> contrast check (§3.9–3.11), Phase 4 = DNA blending (§3.12), Phase 5 = agent distribution (§3.13).
+> contrast check (§3.9–3.11), Phase 4 = DNA blending (§3.12), Phase 5 = agent distribution (§3.13); desktop app (§3.14).
 
 ## 1. Goal
 
@@ -233,9 +233,26 @@ Contrast integrity (WCAG 2.x, after hex rounding). Light/dark = relative luminan
   user skills `dna-extract`, `dna-apply`, `dna-critique` (fix loop, ≤ 6 runs).
 - Chromium is not bundled: a missing browser is a tool error naming `npx -y playwright@<pinned> install chromium`.
 
+### 3.14 Desktop app
+
+A standalone Electron app for people without a Node/Playwright setup. It adds no new core logic: the main process
+(`desktop/main.ts`) starts the same Hono app in-process on `127.0.0.1:<free port>` and opens the built viewer.
+
+- Data: `<userData>/workspace/.dna` (the process chdirs to `<userData>/workspace`, so report paths stay relative).
+- Browser (decided 2026-12-13): `launch()` tries, in order, Playwright's build (`PLAYWRIGHT_BROWSERS_PATH`, set to
+  `<userData>/browsers` in the app), installed Google Chrome, installed Microsoft Edge, then the cloud fallback path.
+  With none, the viewer offers "Download Chromium" (`playwright install --only-shell chromium`, ~100 MB, run with
+  `ELECTRON_RUN_AS_NODE`).
+- Bridge (`desktop/preload.cjs` → `window.desktop`, sandboxed, context-isolated): browser status/download, open data
+  folder, pick an `.html` file to critique (as a `file://` URL), export `tokens.css` + `.claude/rules/design.md` for a
+  ref into a chosen folder (= `dna compile`). The viewer shows these controls only when the bridge exists.
+- Packaging: `electron-builder` (`electron-builder.yml`, `asar: false` so Playwright can spawn its CLI and browser).
+  `npm run dist:desktop` builds for the current OS into `release/`; `.github/workflows/desktop.yml` builds Windows
+  NSIS, macOS DMG and Linux AppImage on `v*` tags and attaches them to a draft Release. Builds are unsigned.
+
 ## 4. Out of scope (MVP)
 
-- Local HTML / screenshot input; authenticated or bot-protected pages.
+- Screenshot input (local HTML files: desktop app only, as `file://`, §3.14); authenticated or bot-protected pages.
 - Claude API (or any VLM) auto-critique; image similarity metrics (SSIM etc.).
 - Tailwind preset, Figma. (MCP server: added in Phase 3, §3.9.)
 - Multiple viewports / responsive DNA; dark mode; motion/animation DNA.
@@ -362,7 +379,8 @@ unit-tested without a browser. Only `extract/browser.ts` and `collect.ts` touch 
 Dependencies (intended, keep to this list): `playwright`, `zod`, `hono`, `@hono/node-server`, `pngjs`,
 `react`, `react-dom`, `vite`, `@vitejs/plugin-react`, `typescript`, `tsx`, `vitest`, `@biomejs/biome`,
 `@modelcontextprotocol/server` (Phase 3, approved 2026-12-13),
-and type-only `@types/node`, `@types/pngjs`, `@types/react`, `@types/react-dom` (approved 2026-12-13).
+type-only `@types/node`, `@types/pngjs`, `@types/react`, `@types/react-dom` (approved 2026-12-13), and
+`electron` + `electron-builder` (dev, desktop app, approved 2026-12-13).
 
 ## 7. Definition of Done
 
@@ -405,3 +423,9 @@ and type-only `@types/node`, `@types/pngjs`, `@types/react`, `@types/react-dom` 
 3. E2E: blend two DNAs extracted from fixtures → valid DNA/tokens.css/design.md/blend.json, critique against it;
    Blend page in Chromium (select axes, preview, save).
 4. Real sites: blend two extracted sites and report `tokens.css` + `design.md`.
+
+### Desktop app
+1. `npm run lint`, `typecheck`, `test`, `test:e2e`, `build:desktop` pass; `dist:desktop` produces an installer.
+2. Unit test: browser-candidate fallback only skips "not installed" errors.
+3. Packaged app launched for real: extract a public URL, export files, critique a local HTML file, run Arena;
+   with no browser installed the viewer shows the download action.

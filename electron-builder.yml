@@ -1,0 +1,26 @@
+# Desktop packages: `npm run dist:desktop` (current OS) → release/. CI: .github/workflows/desktop.yml
+appId: dev.traceveil.design-dna-studio
+productName: Design DNA Studio
+directories:
+  output: release
+# Playwright spawns its own CLI and browser processes; keep files on disk instead of inside an asar archive.
+asar: false
+files:
+  - package.json
+  - dist/electron/**
+  - dist/web/**
+  - desktop/preload.cjs
+  - examples/arena-content.json
+  - "!**/*.map"
+win:
+  target: nsis
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+mac:
+  target: dmg
+  category: public.app-category.developer-tools
+linux:
+  target: AppImage
+  category: Development
+publish: null
