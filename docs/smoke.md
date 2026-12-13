@@ -13,16 +13,15 @@ DNA summary:
 
 | Dimension | Value |
 |---|---|
-| Palette | 12 colors (cap reached); background `#ffffff` 81%, accent area 6.2%, 5 accent hues (syntax-highlighting colors count) |
+| Palette | 12 colors (cap reached) + 9 `allowedColors` (badges, code tokens); background `#ffffff` 81%, accent area 6.2%, 5 accent hues |
 | Type | families `OPEN_SANS` (body, next/font variable name) + `SFMono-Regular`; scale 12/14/16/18/48 px; body 14, h1 48, jump 3.43 |
 | Spacing | base 4 px, on-grid 0.84, scale 4–112 px |
 | Shape | radii 0/4/6/8/12/full, 2 shadows (transparent utility layers dropped) |
 | Layout | content max width 1344 px, measure 97.7 chars/line |
 | Anti-Slop | 6 rules; `slop.emoji-icons` dropped (the page uses one emoji in a button) |
 
-Self-critique of the same URL against its own DNA: `FAIL`, 8 errors / 55 warns.
-- Errors are all `color.off-palette`: the 12-color palette cap drops rarely used colors
-  (badges, syntax tokens), which then count as off-palette. See "Known limits".
+Self-critique of the same URL against its own DNA (schema v2, with `allowedColors`): `PASS`, 0 errors / 55 warns.
+(Before `allowedColors`, the 12-color cap produced 8 `color.off-palette` errors here.)
 - Warns are `space.off-grid` (6 px paddings etc.; the reference itself is only 84% on-grid) and `layout.measure`.
 
 ## 2. Fix loop dogfood: copy of `e2e/fixtures/slop.html` against the `pro.html` DNA
@@ -38,8 +37,7 @@ The remaining warn is `layout.measure` (hero paragraph wraps at 38 chars/line).
 
 ## Known limits (need human judgment)
 
-- Palette cap (12, SPEC §3.2) makes complex real sites fail `color.off-palette` against their own DNA.
-  Options: raise the cap, or keep minor colors in a separate "allowed" list that is not tokenized.
+- `space.off-grid` warns are noisy on real sites (55 warns → score 45 even when the page is its own reference).
 - Font family names come from computed styles; sites using `next/font` report variable names such as `OPEN_SANS`.
 - Full-page screenshots are clipped at 16000 px; fixed headers render once at the top.
 - Bot-protected pages or pages needing login are out of scope; the cloud container can only reach allowlisted hosts.

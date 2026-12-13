@@ -1,7 +1,7 @@
 // Zod schemas: the source of truth for design-dna.json, report.json and collected page data.
 import { z } from 'zod';
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 const hex = z.string().regex(/^#[0-9a-f]{6}$/);
 const ratio = z.number().min(0).max(1);
@@ -77,6 +77,9 @@ export type PaletteColor = z.infer<typeof PaletteColor>;
 
 export const ColorMetrics = z.object({
   palette: z.array(PaletteColor).max(12),
+  // Low-usage colors beyond the 12-color palette (badges, code highlighting, …): accepted by
+  // color.off-palette but never compiled into tokens.
+  allowedColors: z.array(PaletteColor).max(24),
   neutralAreaRatio: ratio,
   accentAreaRatio: ratio,
   accentHueCount: z.number().int().nonnegative(),

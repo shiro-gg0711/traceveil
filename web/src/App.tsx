@@ -205,6 +205,18 @@ function RefView({ name }: { name: string }) {
         ))}
       </ul>
 
+      {dna.color.allowedColors.length > 0 && (
+        <p className="meta">
+          allowed, not tokenized:{' '}
+          {dna.color.allowedColors.map((p) => (
+            <span key={p.hex} className="mini">
+              <span className="chip small" style={{ background: p.hex }} />
+              <code>{p.hex}</code>
+            </span>
+          ))}
+        </p>
+      )}
+
       <h2>Typography</h2>
       <p className="meta">
         body {t.bodySize}px · h1 {t.h1Size}px · jump ratio <strong>{t.jumpRatio}</strong> · scale ratio{' '}
