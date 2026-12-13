@@ -12,7 +12,8 @@ Full spec: `SPEC.md` (read it before changing scope, schemas, or checks).
 
 ## Status
 
-MVP implemented (CLI + API + viewer); Phase 3 adds the MCP server, Design Arena and `a11y.contrast`. The scripts below are the contract; if one is missing, add it with
+MVP implemented (CLI + API + viewer); Phase 3 adds the MCP server, Design Arena and `a11y.contrast`;
+Phase 4 adds DNA blending (`blend`, `blend_dna`, viewer Blend page). The scripts below are the contract; if one is missing, add it with
 exactly this name — do not invent another. Real-site smoke results: `docs/smoke.md`.
 
 ## Setup
@@ -44,6 +45,8 @@ npm run dna -- extract https://example.com/ --name example   # → .dna/refs/exa
 npm run dna -- compile .dna/refs/example/design-dna.json --out .
 npm run dna -- critique http://localhost:5173/ --dna .dna/refs/example/design-dna.json
 npm run dna -- arena --id landing --dna example                # 3 compositions × PC/SP → .dna/arenas/landing/
+npm run dna -- blend nodejs digitalgrid --name mix --palette digitalgrid --typography nodejs \
+  --spacing nodejs --surface digitalgrid [--accent <dna>] [--strict] [--dry-run]   # → .dna/refs/mix/ (+ blend.json)
 npm run dev        # Hono API on 127.0.0.1:4317 + Vite viewer
 npm run mcp        # MCP server (stdio) for other projects; built: node dist/server/mcp/main.js
 ```
@@ -64,6 +67,7 @@ src/core/      Zod schemas (schema.ts = source of truth for design-dna.json & re
 src/extract/   Playwright session + in-page collector + pure analyzers
 src/compile/   tokens.css and design.md generators
 src/critique/  pure checks, report + image writers
+src/blend/     DNA blending: merge.ts (axes), contrast.ts (WCAG pair audit + OKLCH lightness fix), index.ts (files)
 src/arena/     Design Arena: schema, token-only layouts, runArena (critique at PC + SP)
 src/mcp/       MCP server: tools.ts (handlers, unit-tested), server.ts (registration), main.ts (stdio)
 src/cli.ts     CLI entry      src/server/  Hono API      web/  React viewer (web/src/Arena.tsx)
@@ -105,5 +109,7 @@ tests/         unit tests     e2e/         fixtures/*.html + *.e2e.test.ts
 - MCP stdio: never write to stdout from server code (main.ts redirects console.log to stderr). Paths returned to
   other projects need `absPath`; the server chdirs to the studio dir (`DNA_STUDIO_DIR`).
 - Arena critique runs pass `updateLatest: false` so they never move `.dna/runs/latest.json` (the fix-loop pointer).
+- Blends are written only when every contrast pair passes (strict mode writes nothing on failure). A blend name may
+  not equal a source id; the reference screenshots come from the `surface` source.
 - `a11y.contrast` re-checks failing text against the screenshot backdrop; keep `sampleBg` wired in critique runs,
   or text over hero videos/images becomes false positives.

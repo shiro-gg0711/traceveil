@@ -12,6 +12,8 @@ import {
   selectVariant,
 } from '../arena/index.js';
 import { ArenaContent } from '../arena/schema.js';
+import { runBlend } from '../blend/index.js';
+import { BlendInput } from '../blend/schema.js';
 import { compileRulesMd } from '../compile/rules-md.js';
 import { compileTokensCss } from '../compile/tokens-css.js';
 import { DEFAULT_ROOT, isSafeName, repoRelative, sha256 } from '../core/fs.js';
@@ -140,6 +142,22 @@ export function createApp(opts: { root?: string; webDir?: string } = {}) {
   });
 
   // Design Arena: list / detail / create (all built-in layouts) / rerun / adopt a variant.
+  // Blend: dryRun true previews (nothing written); false saves to refs/<name>/.
+  app.post('/api/blend', async (c) => {
+    const body = BlendInput.safeParse(await c.req.json().catch(() => null));
+    if (!body.success) return c.json({ error: body.error.issues.map((i) => i.message).join('; ') }, 400);
+    const r = await runBlend(body.data, { root });
+    return c.json({
+      ok: r.ok,
+      written: r.written,
+      dnaId: r.dnaId,
+      dna: r.dna,
+      recipe: r.recipe,
+      tokensCss: r.tokensCss,
+      designMd: r.designMd,
+    });
+  });
+
   app.get('/api/arenas', async (c) => c.json(await listArenas(root)));
 
   app.get('/api/arenas/:id', async (c) => {

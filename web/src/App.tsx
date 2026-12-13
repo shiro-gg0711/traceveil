@@ -1,17 +1,20 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { ArenaView } from './Arena';
 import { type ArenaSummary, api, fileUrl, type RefSummary, type RunSummary } from './api';
+import { BlendView } from './Blend';
 
 type Route =
   | { kind: 'home' }
   | { kind: 'ref'; name: string }
   | { kind: 'run'; id: string }
-  | { kind: 'arena'; id: string };
+  | { kind: 'arena'; id: string }
+  | { kind: 'blend' };
 
 function parseHash(): Route {
   const [, kind, id] = window.location.hash.split('/');
   if (kind === 'refs' && id) return { kind: 'ref', name: decodeURIComponent(id) };
   if (kind === 'runs' && id) return { kind: 'run', id: decodeURIComponent(id) };
+  if (kind === 'blend') return { kind: 'blend' };
   if (kind === 'arenas' && id) return { kind: 'arena', id: decodeURIComponent(id) };
   return { kind: 'home' };
 }
@@ -48,6 +51,13 @@ export function App() {
         <a className="brand" href="#/">
           Design DNA Studio
         </a>
+        <ul className="nav">
+          <li>
+            <a href="#/blend" aria-current={route.kind === 'blend'}>
+              Blend
+            </a>
+          </li>
+        </ul>
         <h2 className="side-title">References</h2>
         <ul className="nav">
           {refs.map((r) => (
@@ -98,6 +108,7 @@ export function App() {
         {route.kind === 'ref' && <RefView name={route.name} />}
         {route.kind === 'run' && <RunView id={route.id} />}
         {route.kind === 'arena' && <ArenaView id={route.id} onChange={reload} />}
+        {route.kind === 'blend' && <BlendView refs={refs} onSaved={reload} />}
       </main>
     </div>
   );

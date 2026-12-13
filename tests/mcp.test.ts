@@ -94,15 +94,18 @@ describe('mcp tools', () => {
     expect(defaultDnaId('https://nodejs.org/en/about')).toBe('nodejs.org-en');
   });
 
-  it('lists the three tools with JSON input schemas', async () => {
+  it('lists the four tools with JSON input schemas', async () => {
     const { tools } = await rpc.request('tools/list');
     expect(tools.map((t: { name: string }) => t.name).sort()).toEqual([
+      'blend_dna',
       'extract_dna',
       'get_design_rules',
       'run_critic',
     ]);
     const extract = tools.find((t: { name: string }) => t.name === 'extract_dna');
     expect(extract.inputSchema.required).toEqual(['urls']);
+    const blend = tools.find((t: { name: string }) => t.name === 'blend_dna');
+    expect(blend.inputSchema.required).toEqual(expect.arrayContaining(['name', 'sources', 'axes']));
   });
 
   it('extract_dna writes dna + tokens.css + design.md per URL and isolates failures', async () => {
@@ -136,6 +139,33 @@ describe('mcp tools', () => {
     const byArena = await callTool(rpc, 'get_design_rules', { projectOrDnaId: 'landing' });
     expect(byArena.json.dnaId).toBe('example.com');
     expect(byArena.json.tokensCss).toBe(byDna.json.tokensCss);
+  });
+
+  it('blend_dna writes a blended DNA that get_design_rules can read', async () => {
+    const r = await callTool(rpc, 'blend_dna', {
+      name: 'mix',
+      sources: ['example.com', 'example.com-b'],
+      axes: { palette: 0, typography: 'example.com-b', spacing: 0, surface: 1 },
+    });
+    expect(r.isError).toBe(false);
+    expect(r.json).toMatchObject({ ok: true, written: true, dnaId: 'mix' });
+    expect(r.json.axes).toEqual({
+      palette: 'example.com',
+      typography: 'example.com-b',
+      spacing: 'example.com',
+      surface: 'example.com-b',
+    });
+    expect(isAbsolute(r.json.files.blendJson.absPath)).toBe(true);
+    expect(r.json.contrast.pairs.every((p: { ok: boolean }) => p.ok)).toBe(true);
+    const rules = await callTool(rpc, 'get_design_rules', { projectOrDnaId: 'mix' });
+    expect(rules.json.tokensCss).toBe(r.json.tokensCss);
+    const self = await callTool(rpc, 'blend_dna', {
+      name: 'example.com',
+      sources: ['example.com', 'example.com-b'],
+      axes: { palette: 0, typography: 0, spacing: 0, surface: 0 },
+    });
+    expect(self.isError).toBe(true);
+    expect(self.text).toContain('overwrite');
   });
 
   it('unknown ids and invalid input are tool errors, not crashes', async () => {

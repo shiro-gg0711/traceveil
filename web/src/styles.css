@@ -438,3 +438,49 @@ button.link {
   margin-top: var(--s-2);
   font-size: var(--fs-sm);
 }
+
+.blend-form {
+  display: grid;
+  gap: var(--s-2);
+}
+.blend-sources {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+.blend-sources legend {
+  font-size: var(--fs-sm);
+  color: var(--c-muted);
+  margin-bottom: var(--s-1);
+}
+.blend-axes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--s-2);
+}
+.blend-save {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--s-2);
+}
+.check {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--s-1);
+}
+.pair-sample {
+  display: inline-block;
+  padding: 0 var(--s-1);
+  border: 1px solid var(--c-border);
+  font-family: var(--font-mono);
+}
+.check input {
+  display: inline;
+  width: auto;
+  margin: 0;
+}

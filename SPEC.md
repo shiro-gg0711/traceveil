@@ -1,7 +1,7 @@
 # Design DNA Studio — SPEC (Phase 1)
 
-> Status: v0.3 (2026-12-13). Phase 1 = spec, Phase 2 = MVP (CLI/API/viewer), Phase 3 = MCP server, Design Arena,
-> contrast check (§3.9–3.11).
+> Status: v0.4 (2026-12-13). Phase 1 = spec, Phase 2 = MVP (CLI/API/viewer), Phase 3 = MCP server, Design Arena,
+> contrast check (§3.9–3.11), Phase 4 = DNA blending (§3.12).
 
 ## 1. Goal
 
@@ -152,6 +152,7 @@ the studio root (as in reports), `absPath` for the caller's Read tool. stdout ca
 | `extract_dna` | `urls: string[1..5]`, `names?: string[]`, `viewport?` | `results[]: { url, dnaId, ok, error?, files {dna, tokensCss, designMd}, summary, ms }`; one DNA per URL, written to `.dna/refs/<dnaId>/{design-dna.json,tokens.css,design.md}`. A failing URL does not fail the others. |
 | `get_design_rules` | `projectOrDnaId` (DNA id, Arena id, or design-dna.json path) | `{ dnaId, files, summary, tokensCss, designMd }` (recompiled from the DNA) |
 | `run_critic` | `targetUrl` (http(s)/file), `dnaId`, `viewport?` | `{ runId, verdict, exitCode, score, counts, delta, violations (≤ 20), violationsTotal, images[], reportMd, critiquePrompt, next }` |
+| `blend_dna` (Phase 4) | `name`, `sources: string[2..3]`, `axes {palette, typography, spacing, surface}`, `accent?`, `contrast?: fix\|strict`, `dryRun?` | `{ ok, written, dnaId, axes, accent, files {dna, tokensCss, designMd, blendJson} \| null, contrast, summary, tokensCss, designMd, next }` (§3.12) |
 
 Errors (unknown DNA, bad URL, browser failure) are MCP tool errors (`isError`), never a crashed server.
 
@@ -182,6 +183,44 @@ composited over white. When the CSS verdict fails, or a background image is invo
 from the screenshot (most frequent color inside the text box), so text over positioned media (hero video/img
 layers that are not ancestors) is not a false positive. The check is absolute (WCAG), not relative to the DNA, so a
 reference that fails AA also fails its own critique.
+
+### 3.12 DNA blending (Phase 4)
+
+Combine 2–3 extracted DNAs axis by axis into a new DNA. Pure core: `src/blend/merge.ts`, `src/blend/contrast.ts`;
+schemas `src/blend/schema.ts` (`BlendInput`, `blend.json` = `BlendRecipe`, `schemaVersion` 1). `design-dna.json` is
+unchanged (schemaVersion 2): the blend is written to `.dna/refs/<name>/` as an ordinary DNA (usable by critique,
+arena, `get_design_rules`) plus `blend.json` (sources with hashes, axis picks, contrast audit) and `notes`.
+
+| Axis | Fields taken from the picked source |
+|------|-------------------------------------|
+| `palette` | `color.*` (roles, accents, area ratios), `slop.purpleGradientAreaRatio` |
+| `allowedColors` (follows palette/accent) | palette source's list; with an accent override, its non-accent entries plus the accent source's accents not in the palette (dedup by hex, ≤ 24). Never tokenized or contrast-audited. |
+| `accent` (optional, default = palette) | accent entries + `accentAreaRatio`/`accentHueCount`; neutrals stay from `palette` (≤ 12 colors) |
+| `typography` | `typography.*`, `layout.measureChars`, `layout.measureScript`, `slop.defaultFontPrimary` |
+| `spacing` | `spacing.*` |
+| `surface` | `shape.*`, `layout.contentMaxWidth`, `source` (+ copied reference screenshots), other `slop.*` |
+
+`antiSlop` is re-derived from the blended numbers (`deriveAntiSlop`). Output is deterministic (no new timestamps).
+
+Contrast integrity (WCAG 2.x, after hex rounding). Light/dark = relative luminance above/below 0.179.
+
+| Pair | Minimum | Token moved by `fix` |
+|------|---------|----------------------|
+| each `text-primary*` / `text-muted*` × background and same-polarity surfaces | 4.5:1 | text |
+| background color as text × each inverse-polarity surface | 4.5:1 | surface |
+| primary accent (largest area) × best label of `#fff` / background / text-primary | 4.5:1 | accent |
+| each accent × background | 3:1 (WCAG 1.4.11) | accent |
+
+- `fix` (default): change only OKLCH lightness (hue kept; chroma reduced only to stay in gamut and tapered toward
+  the extremes), the smallest step that passes; backgrounds are never moved. Text pairs are fixed before accents.
+  If no lightness passes, `#000`/`#fff` with a warning. One `adjustments[]` record per token; each fix and the
+  accent label choice are written to `notes` (→ design.md).
+- `strict`: no changes; any failing pair → nothing written. A blend is only written when every pair passes.
+- Entry points: `npm run dna -- blend <dna> <dna> [<dna>] --name <ref> --palette … --typography … --spacing …
+  --surface … [--accent …] [--strict] [--dry-run]` (exit 0 written / 1 contrast fail / 2 tool error); API
+  `POST /api/blend` (`BlendInput`; `dryRun: true` previews); MCP `blend_dna` (same input; returns files, contrast
+  audit, summary, tokensCss, designMd); viewer "Blend" page (source checkboxes, one select per axis, live preview of
+  palette, contrast pairs, type scale and tokens.css, Save).
 
 ## 4. Out of scope (MVP)
 
@@ -348,3 +387,10 @@ and type-only `@types/node`, `@types/pngjs`, `@types/react`, `@types/react-dom` 
    Arena with the three layouts at PC/SP in Chromium; MCP server spawned over stdio: `extract_dna` →
    `get_design_rules` → `run_critic` (fail on slop.html, delta on rerun, pass on pro.html).
 
+### Phase 4
+1. `npm run lint`, `typecheck`, `test`, `test:e2e`, `build` pass.
+2. Unit tests: axis mapping, accent override, determinism, dry run / strict (nothing written), invalid picks;
+   contrast math (minimal step, hue kept, greys stay grey, dark mode, fallback) and the pair audit; `blend_dna` over MCP.
+3. E2E: blend two DNAs extracted from fixtures → valid DNA/tokens.css/design.md/blend.json, critique against it;
+   Blend page in Chromium (select axes, preview, save).
+4. Real sites: blend two extracted sites and report `tokens.css` + `design.md`.
