@@ -19,32 +19,52 @@ npm run dna -- arena --id landing --dna example                 # Design Arena w
 npm run dev                                                     # viewer: http://127.0.0.1:5173
 ```
 
-## MCP server (use from other projects)
+## Use from AI agents (other projects)
 
-Claude Code in any project can call the studio directly. Build once (`npm run build`), then add this to the
-other project's `.mcp.json` (replace the path with your clone):
+### Claude Code plugin (recommended)
+
+```text
+/plugin marketplace add shiro-gg0711/traceveil
+/plugin install design-dna-studio@design-dna
+```
+
+Then, once per machine: `npx -y playwright@1.63.0 install chromium`. In any project:
+
+```text
+/design-dna-studio:dna-extract https://nodejs.org/en         # → .dna/refs/<id>/ in this project
+/design-dna-studio:dna-apply nodejs.org-en                   # → tokens.css + .claude/rules/design.md
+/design-dna-studio:dna-critique http://localhost:5173/ nodejs.org-en   # critique → fix → rerun until pass
+```
+
+The plugin starts the MCP server with `npx -y --package=github:shiro-gg0711/traceveil design-dna-mcp` (first start
+builds it, about 10-60 s; private repo needs git access). Set `DESIGN_DNA_PKG` to use another source, e.g. a local
+clone: `DESIGN_DNA_PKG=/path/to/traceveil`. The `design-dna` skill tells Claude when to use the tools on its own.
+
+### Any MCP client (Cursor, Codex, Claude Desktop, …)
 
 ```json
 {
   "mcpServers": {
     "design-dna": {
-      "command": "node",
-      "args": ["/absolute/path/to/traceveil/dist/server/mcp/main.js"]
+      "command": "npx",
+      "args": ["-y", "--package=github:shiro-gg0711/traceveil", "design-dna-mcp"]
     }
   }
 }
 ```
 
-Without a build step, use `"command": "npx", "args": ["tsx", "/absolute/path/to/traceveil/src/mcp/main.ts"]`.
-Data is always stored in the studio's own `.dna/` (override with `"env": { "DNA_STUDIO_DIR": "/some/dir" }`).
+The server works in the directory it is started in (data in `./.dna/`); set `"env": { "DNA_STUDIO_DIR": "/abs/project" }`
+if your client starts servers elsewhere. CLI without cloning: `npx -y --package=github:shiro-gg0711/traceveil design-dna --help`.
+Add `.dna/` to the project's `.gitignore`.
 
 | Tool | Input | Returns |
 |------|-------|---------|
 | `extract_dna` | `{ urls: string[], names?: string[], viewport?: {width,height} }` | per URL: `dnaId`, `files.{dna,tokensCss,designMd}` (`path` + `absPath`), numeric `summary` |
 | `get_design_rules` | `{ projectOrDnaId }` (DNA id, Arena id or design-dna.json path) | `tokensCss`, `designMd` (Anti-Slop rules + fix-loop protocol), `files`, `summary` |
+| `apply_design_rules` | `{ dnaId, outDir? }` | writes `tokens.css` + `.claude/rules/design.md` into the project; `files`, `next` |
 | `run_critic` | `{ targetUrl, dnaId, viewport? }` | `verdict`, `exitCode`, `score`, `counts`, `delta` vs previous run, top 20 `violations` with token fixes, `images[]` (side-by-side, crops) with `absPath`, `reportMd`, `critiquePrompt`, `next` |
 
-Typical loop in the other project: `get_design_rules` → copy `tokensCss` into the app and follow `designMd` → run
+Typical loop in the other project: `extract_dna` → `apply_design_rules` (or `get_design_rules` and copy `tokensCss`) and follow `designMd` → run
 the dev server → `run_critic` → open the returned images with Read → fix → repeat until `exitCode` is 0 or
 `delta.remaining` stops decreasing for 3 runs.
 
