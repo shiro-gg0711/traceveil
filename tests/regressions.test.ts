@@ -165,6 +165,7 @@ describe('5. accent minimum area', () => {
     );
     const c = analyzeColor(p);
     expect(c.palette.map((x) => x.hex)).not.toContain('#16a34a');
+    expect(c.allowedColors.map((x) => x.hex)).toContain('#16a34a'); // still accepted, never tokenized
     expect(c.accentHueCount).toBe(1);
   });
 

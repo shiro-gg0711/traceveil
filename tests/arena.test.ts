@@ -14,7 +14,7 @@ import {
 import { renderLayout, vocab } from '../src/arena/layouts.js';
 import { ArenaResult, ArenaSpec, type ArenaVariantResult, LAYOUTS } from '../src/arena/schema.js';
 import { buildTokens } from '../src/compile/tokens.js';
-import { DesignDna } from '../src/core/schema.js';
+import { DesignDna, SCHEMA_VERSION } from '../src/core/schema.js';
 import type { CritiqueOptions, CritiqueResult } from '../src/critique/index.js';
 import { createApp } from '../src/server/app.js';
 
@@ -58,7 +58,7 @@ function fakeCritique(calls: CritiqueOptions[]) {
       dir,
       reportMdPath: join(dir, 'report.md'),
       report: {
-        schemaVersion: 2,
+        schemaVersion: SCHEMA_VERSION,
         runId,
         createdAt: '2026-12-13T00:00:00.000Z',
         targetUrl: o.url,

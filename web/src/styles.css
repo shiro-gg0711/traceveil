@@ -320,6 +320,16 @@ button.link {
   border: 1px solid var(--c-border);
   display: block;
 }
+.mini {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: var(--s-1);
+}
+.chip.small {
+  width: 12px;
+  height: 12px;
+}
 
 /* Design Arena */
 .forms {
