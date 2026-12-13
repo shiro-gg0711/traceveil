@@ -1,12 +1,18 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
-import { api, fileUrl, type RefSummary, type RunSummary } from './api';
+import { ArenaView } from './Arena';
+import { type ArenaSummary, api, fileUrl, type RefSummary, type RunSummary } from './api';
 
-type Route = { kind: 'home' } | { kind: 'ref'; name: string } | { kind: 'run'; id: string };
+type Route =
+  | { kind: 'home' }
+  | { kind: 'ref'; name: string }
+  | { kind: 'run'; id: string }
+  | { kind: 'arena'; id: string };
 
 function parseHash(): Route {
   const [, kind, id] = window.location.hash.split('/');
   if (kind === 'refs' && id) return { kind: 'ref', name: decodeURIComponent(id) };
   if (kind === 'runs' && id) return { kind: 'run', id: decodeURIComponent(id) };
+  if (kind === 'arenas' && id) return { kind: 'arena', id: decodeURIComponent(id) };
   return { kind: 'home' };
 }
 
@@ -16,13 +22,15 @@ export function App() {
   const [route, setRoute] = useState<Route>(parseHash);
   const [refs, setRefs] = useState<RefSummary[]>([]);
   const [runs, setRuns] = useState<RunSummary[]>([]);
+  const [arenas, setArenas] = useState<ArenaSummary[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   const reload = useCallback(() => {
-    Promise.all([api.refs(), api.runs()])
-      .then(([r, u]) => {
+    Promise.all([api.refs(), api.runs(), api.arenas()])
+      .then(([r, u, a]) => {
         setRefs(r);
         setRuns(u);
+        setArenas(a);
       })
       .catch((e: Error) => setError(e.message));
   }, []);
@@ -54,6 +62,20 @@ export function App() {
           ))}
           {refs.length === 0 && <li className="muted">none yet</li>}
         </ul>
+        <h2 className="side-title">Arena</h2>
+        <ul className="nav">
+          {arenas.map((a) => (
+            <li key={a.id}>
+              <a
+                href={`#/arenas/${encodeURIComponent(a.id)}`}
+                aria-current={route.kind === 'arena' && route.id === a.id}
+              >
+                {a.id} <span className="muted">{a.selected ? `✓ ${a.selected}` : (a.best ?? '')}</span>
+              </a>
+            </li>
+          ))}
+          {arenas.length === 0 && <li className="muted">none yet</li>}
+        </ul>
         <h2 className="side-title">Critique runs</h2>
         <ul className="nav">
           {runs.map((r) => (
@@ -75,6 +97,7 @@ export function App() {
         {route.kind === 'home' && <Home refs={refs} onDone={reload} />}
         {route.kind === 'ref' && <RefView name={route.name} />}
         {route.kind === 'run' && <RunView id={route.id} />}
+        {route.kind === 'arena' && <ArenaView id={route.id} onChange={reload} />}
       </main>
     </div>
   );
@@ -150,6 +173,33 @@ function Home({ refs, onDone }: { refs: RefSummary[]; onDone: () => void }) {
           </label>
           <button type="submit" disabled={busy !== null || refs.length === 0}>
             {busy === 'critique' ? 'Running…' : 'Run critique'}
+          </button>
+        </form>
+        <form
+          className="panel"
+          onSubmit={run('arena', async (f) => {
+            const r = await api.createArena(String(f.get('id')), String(f.get('ref')));
+            return `#/arenas/${encodeURIComponent(r.arenaId)}`;
+          })}
+        >
+          <h2>Design Arena</h2>
+          <p className="muted">
+            Renders the example content in three compositions with this DNA and critiques each at PC and SP.
+          </p>
+          <label>
+            Arena id
+            <input name="id" required pattern="[A-Za-z0-9][A-Za-z0-9._-]*" placeholder="landing" />
+          </label>
+          <label>
+            Reference
+            <select name="ref" required>
+              {refs.map((r) => (
+                <option key={r.name}>{r.name}</option>
+              ))}
+            </select>
+          </label>
+          <button type="submit" disabled={busy !== null || refs.length === 0}>
+            {busy === 'arena' ? 'Running (~30 s)…' : 'Run arena'}
           </button>
         </form>
       </div>

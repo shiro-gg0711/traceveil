@@ -3,6 +3,15 @@ import { readdir, readFile } from 'node:fs/promises';
 import { extname, join, resolve, sep } from 'node:path';
 import { Hono } from 'hono';
 import { z } from 'zod';
+import {
+  defaultArenaSpec,
+  listArenas,
+  loadArena,
+  readContent,
+  runArena,
+  selectVariant,
+} from '../arena/index.js';
+import { ArenaContent } from '../arena/schema.js';
 import { compileRulesMd } from '../compile/rules-md.js';
 import { compileTokensCss } from '../compile/tokens-css.js';
 import { DEFAULT_ROOT, isSafeName, repoRelative, sha256 } from '../core/fs.js';
@@ -33,6 +42,9 @@ async function dirs(path: string): Promise<string[]> {
 
 const ExtractBody = z.object({ url: z.string().url(), name: z.string() });
 const CritiqueBody = z.object({ url: z.string().url(), ref: z.string() });
+const ArenaBody = z.object({ id: z.string(), ref: z.string(), content: ArenaContent.optional() });
+const SelectBody = z.object({ variantId: z.string().nullable() });
+export const EXAMPLE_CONTENT = 'examples/arena-content.json';
 
 export function createApp(opts: { root?: string; webDir?: string } = {}) {
   const root = opts.root ?? DEFAULT_ROOT;
@@ -125,6 +137,42 @@ export function createApp(opts: { root?: string; webDir?: string } = {}) {
     if (!ref) return c.json({ error: `unknown ref "${body.data.ref}"` }, 404);
     const r = await runCritique({ url: body.data.url, dnaPath: ref.dnaPath, root });
     return c.json({ runId: r.report.runId, verdict: r.report.verdict, exitCode: r.exitCode });
+  });
+
+  // Design Arena: list / detail / create (all built-in layouts) / rerun / adopt a variant.
+  app.get('/api/arenas', async (c) => c.json(await listArenas(root)));
+
+  app.get('/api/arenas/:id', async (c) => {
+    const a = await loadArena(root, c.req.param('id'));
+    return a ? c.json(a) : c.json({ error: 'not found' }, 404);
+  });
+
+  app.post('/api/arenas', async (c) => {
+    const body = ArenaBody.safeParse(await c.req.json().catch(() => null));
+    if (!body.success || !isSafeName(body.data.id))
+      return c.json({ error: 'expected { id, ref, content? }' }, 400);
+    if (!(await loadRef(body.data.ref))) return c.json({ error: `unknown ref "${body.data.ref}"` }, 404);
+    const content = body.data.content ?? (await readContent(EXAMPLE_CONTENT));
+    const result = await runArena({ spec: defaultArenaSpec(body.data.id, body.data.ref, content), root });
+    return c.json(result);
+  });
+
+  app.post('/api/arenas/:id/run', async (c) => {
+    const a = await loadArena(root, c.req.param('id'));
+    if (!a) return c.json({ error: 'not found' }, 404);
+    return c.json(await runArena({ spec: a.spec, root }));
+  });
+
+  app.post('/api/arenas/:id/select', async (c) => {
+    const body = SelectBody.safeParse(await c.req.json().catch(() => null));
+    if (!body.success) return c.json({ error: 'expected { variantId }' }, 400);
+    const a = await loadArena(root, c.req.param('id'));
+    if (!a?.result) return c.json({ error: 'not found' }, 404);
+    try {
+      return c.json(await selectVariant(root, c.req.param('id'), body.data.variantId));
+    } catch (err) {
+      return c.json({ error: (err as Error).message }, 400);
+    }
   });
 
   // Generated artifacts, addressed by their repo-relative path (as written in reports).

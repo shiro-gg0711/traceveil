@@ -125,6 +125,20 @@ export const COLLECT_SCRIPT = String.raw`(() => {
     const sides = [cs.borderTopColor, cs.borderRightColor, cs.borderBottomColor, cs.borderLeftColor];
     const bIdx = bw.findIndex((w) => w > 0);
 
+    // Background layers behind own text, top-down, until an opaque color (composited in Node).
+    const bgChain = [];
+    let bgImage = false;
+    if (textLength > 0) {
+      for (let cur = el; cur && cur.nodeType === 1 && bgChain.length < 16; cur = cur.parentElement) {
+        const ccs = cur === el ? cs : getComputedStyle(cur);
+        if (ccs.backgroundImage && ccs.backgroundImage !== 'none') { bgImage = true; break; }
+        const c = ccs.backgroundColor;
+        if (!c || c === 'transparent' || /^rgba\(.*,\s*0\)$/.test(c) || /\/\s*0\)$/.test(c)) continue;
+        bgChain.push(c);
+        if (/^rgb\(/.test(c) || (/^(oklab|oklch|lab|lch|color)\(/.test(c) && !c.includes('/'))) break;
+      }
+    }
+
     let measure = null;
     let cjkText = ownText(el);
     if (/^(p|li|blockquote|dd|figcaption)$/.test(tag) && textLength > 0) {
@@ -162,6 +176,8 @@ export const COLLECT_SCRIPT = String.raw`(() => {
       measure,
       cjkRatio: cjkRatio(cjkText),
       emojiCount: (ownText(el).match(EMOJI) || []).length,
+      bgChain,
+      bgImage,
     });
   }
 

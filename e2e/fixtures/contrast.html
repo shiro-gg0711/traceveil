@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Contrast — fixture</title>
+<style>
+  html { background: #ffffff; }
+  body { margin: 0; font-family: Georgia, serif; font-size: 16px; line-height: 24px; color: #1a1a1a; }
+  main { max-width: 960px; margin: 0 auto; padding: 32px; }
+  .faint { color: #999999; }
+  .hero { position: relative; height: 320px; margin-top: 32px; }
+  .media { position: absolute; inset: 0; background: #111111; }
+  .hero p { position: relative; color: #ffffff; padding: 32px; margin: 0; }
+  .img { margin-top: 32px; padding: 32px; background-image: linear-gradient(#202020, #202020); }
+  .img p { color: #f0f0f0; margin: 0; }
+  .chip { display: inline-block; margin-top: 32px; padding: 8px; color: #b0b0b0; }
+</style>
+</head>
+<body>
+<main>
+  <p>Readable body text in near-black on white passes WCAG AA comfortably for everyone.</p>
+  <p class="faint" id="faint">This paragraph is set in light grey on white, which falls below the AA minimum.</p>
+  <div class="hero"><div class="media"></div><p id="overlay">White text over a positioned dark media layer is readable even though no ancestor has a background.</p></div>
+  <div class="img"><p id="onimage">Light text drawn over a dark background image is judged from the screenshot.</p></div>
+  <span class="chip" id="chip">Label</span>
+</main>
+</body>
+</html>

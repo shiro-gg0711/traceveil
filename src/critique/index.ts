@@ -5,6 +5,7 @@ import { DEFAULT_ROOT, readJson, repoRelative, sha256, writeJson, writeOut } fro
 import {
   crop,
   decodePng,
+  dominantColor,
   encodePng,
   fitLongEdge,
   fitWidth,
@@ -33,6 +34,10 @@ export interface CritiqueOptions {
   viewport?: Viewport;
   root?: string;
   now?: Date;
+  /** Run directory parent (default `<root>/runs`). Delta is computed within it. */
+  runsDir?: string;
+  /** Write `<runsDir>/latest.json` (default true; the arena keeps its runs out of the loop pointer). */
+  updateLatest?: boolean;
 }
 
 export interface CritiqueResult {
@@ -45,6 +50,9 @@ export interface CritiqueResult {
 const pad = (n: number) => String(n).padStart(2, '0');
 export const formatRunId = (d: Date) =>
   `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+
+/** A phone-width run against a desktop DNA relaxes desktop-only checks (see MOBILE_RELAXED). */
+export const isMobileRun = (target: Viewport, ref: Viewport) => target.width < 768 && ref.width >= 1024;
 
 async function listRunIds(runsDir: string): Promise<string[]> {
   try {
@@ -101,7 +109,7 @@ async function writePng(path: string, img: Img) {
 
 export async function runCritique(opts: CritiqueOptions): Promise<CritiqueResult> {
   const root = opts.root ?? DEFAULT_ROOT;
-  const runsDir = join(root, 'runs');
+  const runsDir = opts.runsDir ?? join(root, 'runs');
   const rawDna = await readFile(opts.dnaPath, 'utf8');
   const dna = DesignDna.parse(JSON.parse(rawDna));
   const dnaHash = sha256(rawDna);
@@ -109,7 +117,14 @@ export async function runCritique(opts: CritiqueOptions): Promise<CritiqueResult
 
   const { page, screenshot } = await capture(opts.url, viewport);
   const measured = analyzePage(page, { allowColors: dna.color.palette.map((p) => p.hex) });
-  const violations = runChecks({ page, measured, dna, tokens: buildTokens(dna) });
+  const violations = runChecks({
+    page,
+    measured,
+    dna,
+    tokens: buildTokens(dna),
+    sampleBg: (rect) => dominantColor(screenshot, rect),
+    mobile: isMobileRun(viewport, dna.source.viewport),
+  });
 
   await mkdir(runsDir, { recursive: true });
   const prev = await previousReport(runsDir, opts.url, dnaHash);
@@ -187,6 +202,7 @@ export async function runCritique(opts: CritiqueOptions): Promise<CritiqueResult
   const reportMdPath = join(dir, 'report.md');
   await writeOut(reportMdPath, renderReportMd(report, dna, exitCode));
   await writeOut(join(dir, 'critique-prompt.md'), renderCritiquePrompt(report, dna));
+  if (opts.updateLatest === false) return { report, exitCode, dir, reportMdPath };
   await writeJson(join(runsDir, 'latest.json'), LatestRun, {
     runId,
     dir: repoRelative(dir),

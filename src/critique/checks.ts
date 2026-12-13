@@ -1,12 +1,22 @@
 // Deterministic checks (SPEC §3.4). Pure functions over CollectedPage + Measured + DNA.
 import { createHash } from 'node:crypto';
 import { nearestColorToken, nearestToken, type Token, tokenRef } from '../compile/tokens.js';
-import { deltaE2000, flatten, hexToRgb, parseCssColor, rgbToHex, rgbToLab } from '../core/color.js';
+import {
+  contrastRatio,
+  deltaE2000,
+  flatten,
+  hexToRgb,
+  parseCssColor,
+  type Rgb,
+  rgbToHex,
+  rgbToLab,
+} from '../core/color.js';
 import type {
   CollectedElement,
   CollectedPage,
   DesignDna,
   Measured,
+  Rect,
   Severity,
   Violation,
 } from '../core/schema.js';
@@ -24,13 +34,18 @@ import {
 } from '../extract/analyze/slop.js';
 import { allSpacingValues, spacingValues } from '../extract/analyze/spacing.js';
 import { primaryFamily, textElements } from '../extract/analyze/typography.js';
-import { measureBounds, TOL } from './thresholds.js';
+import { isBodyText, textContrast } from './contrast.js';
+import { MOBILE_RELAXED, measureBounds, TOL } from './thresholds.js';
 
 export interface CheckContext {
   page: CollectedPage;
   measured: Measured;
   dna: DesignDna;
   tokens: Token[];
+  /** Backdrop color behind a rect, sampled from the target screenshot (critique runs only). */
+  sampleBg?: (rect: Rect) => Rgb | null;
+  /** Narrow viewport against a desktop DNA: desktop-only checks are downgraded to warn. */
+  mobile?: boolean;
 }
 
 interface Draft {
@@ -167,6 +182,38 @@ function radiusSet(ctx: CheckContext): Violation[] {
         fix: `border-radius: ${actual} → ${tokenRef(token)}`,
       });
     });
+}
+
+function contrast(ctx: CheckContext): Violation[] {
+  const textTokens = ctx.tokens.filter((t) => t.group === 'color' && t.name.startsWith('--color-text'));
+  const out: Violation[] = [];
+  for (const el of ctx.page.elements) {
+    const r = textContrast(el, ctx.sampleBg);
+    if (!r || r.ratio >= r.min) continue;
+    const fg = rgbToHex(r.fg);
+    const bg = rgbToHex(r.bg);
+    // Suggest the DNA text color with the best contrast on this backdrop.
+    const token = [...textTokens].sort(
+      (a, b) =>
+        contrastRatio(hexToRgb(b.value), r.bg) - contrastRatio(hexToRgb(a.value), r.bg) ||
+        a.name.localeCompare(b.name),
+    )[0];
+    out.push(
+      mk({
+        check: 'a11y.contrast',
+        severity: isBodyText(el) ? 'error' : 'warn',
+        el,
+        property: 'color',
+        actual: `${r.ratio}:1 (${fg} on ${bg}, ${r.source})`,
+        expected: `≥ ${r.min}:1 (WCAG AA${r.min < 4.5 ? ', large text' : ''})`,
+        token,
+        fix: token
+          ? `color: ${fg} → ${tokenRef(token)} (${round(contrastRatio(hexToRgb(token.value), r.bg), 2)}:1), or change the background`
+          : 'Raise the text/background contrast.',
+      }),
+    );
+  }
+  return out;
 }
 
 // ------------------------------------------------------------------------------- page level
@@ -329,7 +376,8 @@ export function runChecks(ctx: CheckContext): Violation[] {
     ...offScale(ctx),
     ...offGrid(ctx),
     ...radiusSet(ctx),
-  ];
+    ...contrast(ctx),
+  ].map((v) => (ctx.mobile && MOBILE_RELAXED.has(v.check) ? { ...v, severity: 'warn' as const } : v));
   const seen = new Set<string>();
   return all
     .filter((v) => {

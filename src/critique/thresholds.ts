@@ -37,3 +37,6 @@ export const SCORE_PENALTY = { error: 5, warn: 1 } as const;
 export const REPORT_LIST_LIMIT = 50;
 /** Violations that get a crop image. */
 export const CROP_LIMIT = 10;
+
+/** Checks calibrated on the desktop reference; on a narrow viewport they only warn. */
+export const MOBILE_RELAXED: ReadonlySet<string> = new Set(['type.jump-ratio', 'layout.measure']);

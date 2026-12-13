@@ -46,6 +46,7 @@ export function compileRulesMd(
     `- Distinct box-shadows ≤ ${dna.shape.shadowCount + TOL.shadowSlack}.`,
     `- Text measure: median ${measure.min}–${measure.max} ${dna.layout.measureScript === 'cjk' ? 'full-width chars' : 'chars'}/line (reference ${dna.layout.measureChars}, ${dna.layout.measureScript}; \`--measure\` is in ${dna.layout.measureScript === 'cjk' ? 'em' : 'ch'}).`,
     `- Content max width ${dna.layout.contentMaxWidth}px.`,
+    '- Text contrast (WCAG AA): ≥ 4.5:1, large text (≥ 24px or ≥ 18.66px bold) ≥ 3:1. Error for body text, warn for short UI text.',
     '',
     '## Never (Anti-Slop)',
     '',
