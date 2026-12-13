@@ -2,6 +2,7 @@ import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { ArenaView } from './Arena';
 import { type ArenaSummary, api, fileUrl, type RefSummary, type RunSummary } from './api';
 import { BlendView } from './Blend';
+import { BROWSER_LABEL, type BrowserSource, desktop } from './desktop';
 
 type Route =
   | { kind: 'home' }
@@ -117,6 +118,7 @@ export function App() {
 function Home({ refs, onDone }: { refs: RefSummary[]; onDone: () => void }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [target, setTarget] = useState('');
 
   const run =
     (label: string, fn: (f: FormData) => Promise<string>) => async (e: FormEvent<HTMLFormElement>) => {
@@ -141,6 +143,7 @@ function Home({ refs, onDone }: { refs: RefSummary[]; onDone: () => void }) {
         Extract measurable design rules from a reference URL, then critique a page against them. The same
         functions run from the CLI: <code>npm run dna -- extract | compile | critique</code>.
       </p>
+      {desktop && <DesktopPanel />}
       <div className="forms">
         <form
           className="panel"
@@ -172,8 +175,27 @@ function Home({ refs, onDone }: { refs: RefSummary[]; onDone: () => void }) {
           <h2>Critique a page</h2>
           <label>
             Target URL
-            <input name="url" type="url" required placeholder="http://localhost:5173/" />
+            <input
+              name="url"
+              type="url"
+              required
+              placeholder="http://localhost:5173/"
+              value={target}
+              onChange={(e) => setTarget(e.target.value)}
+            />
           </label>
+          {desktop && (
+            <button
+              type="button"
+              className="secondary"
+              onClick={async () => {
+                const url = await desktop?.pickHtml();
+                if (url) setTarget(url);
+              }}
+            >
+              Choose an HTML file…
+            </button>
+          )}
           <label>
             Reference
             <select name="ref" required>
@@ -216,6 +238,60 @@ function Home({ refs, onDone }: { refs: RefSummary[]; onDone: () => void }) {
       </div>
       {msg && <p className="banner">{msg}</p>}
     </section>
+  );
+}
+
+function DesktopPanel() {
+  const [status, setStatus] = useState<BrowserSource | null | 'checking'>('checking');
+  const [progress, setProgress] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    desktop
+      ?.browserStatus()
+      .then(setStatus)
+      .catch((e: Error) => setErr(e.message));
+    return desktop?.onBrowserProgress(setProgress);
+  }, []);
+
+  const install = async () => {
+    setErr(null);
+    setProgress('Starting download…');
+    try {
+      setStatus(await (desktop as NonNullable<typeof desktop>).installBrowser());
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setProgress(null);
+    }
+  };
+
+  return (
+    <div className="panel desktop">
+      <div>
+        <h2>Browser for extract and critique</h2>
+        {status === 'checking' && <p className="muted">Checking…</p>}
+        {status && status !== 'checking' && <p>Using {BROWSER_LABEL[status]}.</p>}
+        {status === null && (
+          <p>
+            No Chrome or Edge found. Download Playwright's headless Chromium (about 100 MB) into the app data
+            folder to start extracting.
+          </p>
+        )}
+        {progress && <p className="muted">{progress}</p>}
+        {err && <p className="banner">{err}</p>}
+      </div>
+      <div className="actions">
+        {status === null && (
+          <button type="button" onClick={install} disabled={progress !== null}>
+            {progress ? 'Downloading…' : 'Download Chromium'}
+          </button>
+        )}
+        <button type="button" className="secondary" onClick={() => desktop?.openData('.dna')}>
+          Open data folder
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -319,6 +395,13 @@ function RefView({ name }: { name: string }) {
       </ul>
 
       <h2>Generated files</h2>
+      {desktop && (
+        <p>
+          <button type="button" className="secondary" onClick={() => desktop?.exportRef(name)}>
+            Export tokens.css and .claude/rules/design.md…
+          </button>
+        </p>
+      )}
       <div className="tabs" role="tablist">
         {(['tokens', 'rules', 'json'] as const).map((k) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>

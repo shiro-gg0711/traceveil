@@ -13,7 +13,7 @@ Full spec: `SPEC.md` (read it before changing scope, schemas, or checks).
 ## Status
 
 MVP implemented (CLI + API + viewer); Phase 3 adds the MCP server, Design Arena and `a11y.contrast`;
-Phase 4 adds DNA blending (`blend`, `blend_dna`, viewer Blend page). The scripts below are the contract; if one is missing, add it with
+Phase 4 adds DNA blending (`blend`, `blend_dna`, viewer Blend page); the Electron desktop app is SPEC §3.13. The scripts below are the contract; if one is missing, add it with
 exactly this name — do not invent another. Real-site smoke results: `docs/smoke.md`.
 
 ## Setup
@@ -34,6 +34,8 @@ npx playwright install chromium      # local machines only (see Gotchas for clou
 | Playwright e2e (offline fixtures) | `npm run test:e2e` → `vitest run --config vitest.e2e.config.ts` |
 | Single e2e test | `npx vitest run --config vitest.e2e.config.ts e2e/<file>.e2e.test.ts` |
 | Build (server + viewer) | `npm run build` → `tsc -p tsconfig.build.json && vite build` |
+| Desktop app (dev run) | `npm run desktop` → build + `electron .` |
+| Desktop installer (current OS) | `npm run dist:desktop` → `release/` (CI: `.github/workflows/desktop.yml` on `v*` tags) |
 | Everything (CI gate) | `npm run verify` → lint + typecheck + test + test:e2e |
 
 When a run fails, re-run only the failing test file while fixing; run `npm run verify` once at the end.
@@ -71,6 +73,7 @@ src/blend/     DNA blending: merge.ts (axes), contrast.ts (WCAG pair audit + OKL
 src/arena/     Design Arena: schema, token-only layouts, runArena (critique at PC + SP)
 src/mcp/       MCP server: tools.ts (handlers, unit-tested), server.ts (registration), main.ts (stdio)
 src/cli.ts     CLI entry      src/server/  Hono API      web/  React viewer (web/src/Arena.tsx)
+desktop/       Electron main.ts (in-process API, IPC) + preload.cjs (window.desktop; types in web/src/desktop.ts)
 tests/         unit tests     e2e/         fixtures/*.html + *.e2e.test.ts
 .dna/          generated refs and runs (gitignored)
 ```
@@ -113,3 +116,6 @@ tests/         unit tests     e2e/         fixtures/*.html + *.e2e.test.ts
   not equal a source id; the reference screenshots come from the `surface` source.
 - `a11y.contrast` re-checks failing text against the screenshot backdrop; keep `sampleBg` wired in critique runs,
   or text over hero videos/images becomes false positives.
+- Desktop: the main process chdirs to `<userData>/workspace` and sets `PLAYWRIGHT_BROWSERS_PATH` before importing
+  any `src/` module (Playwright reads it at import) — keep those imports dynamic. `playwright/cli.js` is not in the
+  package `exports`; resolve it via `playwright/package.json`. Viewer code must work without `window.desktop`.

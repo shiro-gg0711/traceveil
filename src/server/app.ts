@@ -48,7 +48,7 @@ const ArenaBody = z.object({ id: z.string(), ref: z.string(), content: ArenaCont
 const SelectBody = z.object({ variantId: z.string().nullable() });
 export const EXAMPLE_CONTENT = 'examples/arena-content.json';
 
-export function createApp(opts: { root?: string; webDir?: string } = {}) {
+export function createApp(opts: { root?: string; webDir?: string; exampleContent?: string } = {}) {
   const root = opts.root ?? DEFAULT_ROOT;
   const rootAbs = resolve(root);
   const app = new Hono();
@@ -170,7 +170,7 @@ export function createApp(opts: { root?: string; webDir?: string } = {}) {
     if (!body.success || !isSafeName(body.data.id))
       return c.json({ error: 'expected { id, ref, content? }' }, 400);
     if (!(await loadRef(body.data.ref))) return c.json({ error: `unknown ref "${body.data.ref}"` }, 404);
-    const content = body.data.content ?? (await readContent(EXAMPLE_CONTENT));
+    const content = body.data.content ?? (await readContent(opts.exampleContent ?? EXAMPLE_CONTENT));
     const result = await runArena({ spec: defaultArenaSpec(body.data.id, body.data.ref, content), root });
     return c.json(result);
   });

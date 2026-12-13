@@ -4,6 +4,7 @@
     "includes": [
       "**",
       "!dist",
+      "!release",
       "!.dna",
       "!node_modules",
       "!e2e/fixtures",
