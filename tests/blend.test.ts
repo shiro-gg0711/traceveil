@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { runBlend } from '../src/blend/index.js';
-import { blendDna, mixPalette } from '../src/blend/merge.js';
+import { blendDna, mixAllowedColors, mixPalette } from '../src/blend/merge.js';
 import { BlendRecipe } from '../src/blend/schema.js';
 import { exists } from '../src/core/refs.js';
 import { DesignDna } from '../src/core/schema.js';
@@ -18,6 +18,10 @@ const b: DesignDna = DesignDna.parse({
       { hex: '#222222', role: 'text-primary', areaRatio: 0.02, usageCount: 30 },
       { hex: '#0bd99f', role: 'accent', areaRatio: 0.1, usageCount: 5 }, // 1.8:1 on light backgrounds
       { hex: '#3a65ed', role: 'accent', areaRatio: 0.05, usageCount: 3 },
+    ],
+    allowedColors: [
+      { hex: '#cf222e', role: 'accent', areaRatio: 0.001, usageCount: 2 }, // code highlight
+      { hex: '#f0f0f0', role: 'border', areaRatio: 0.001, usageCount: 1 },
     ],
     neutralAreaRatio: 0.72,
     accentAreaRatio: 0.15,
@@ -69,6 +73,20 @@ describe('blendDna (pure)', () => {
     expect(audit.pairs.every((p) => p.ok)).toBe(true);
     expect(dna.notes.some((n) => n.startsWith('contrast fix: --color-accent #0bd99f'))).toBe(true);
     expect(dna.notes.some((n) => n.startsWith('on-accent label:'))).toBe(true);
+  });
+
+  it('allowedColors follow the color axes and are never tokens', () => {
+    const same = blendDna(
+      sources,
+      { palette: 1, accent: 1, typography: 0, spacing: 0, surface: 0 },
+      'fix',
+    ).dna;
+    expect(same.color.allowedColors).toEqual(b.color.allowedColors);
+    // Accent override: base neutrals' allowed list + the accent source's accents (cut ones and low-usage ones).
+    const mixed = mixAllowedColors(b, a, mixPalette(b, a));
+    expect(mixed.map((p) => p.hex)).toEqual(['#f0f0f0']); // a's accent is in the palette, a has no allowed accents
+    const other = mixAllowedColors(a, b, mixPalette(a, b));
+    expect(other.map((p) => p.hex)).toEqual(['#cf222e']);
   });
 
   it('re-derives Anti-Slop rules from the blended numbers', () => {

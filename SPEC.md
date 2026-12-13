@@ -194,6 +194,7 @@ arena, `get_design_rules`) plus `blend.json` (sources with hashes, axis picks, c
 | Axis | Fields taken from the picked source |
 |------|-------------------------------------|
 | `palette` | `color.*` (roles, accents, area ratios), `slop.purpleGradientAreaRatio` |
+| `allowedColors` (follows palette/accent) | palette source's list; with an accent override, its non-accent entries plus the accent source's accents not in the palette (dedup by hex, ≤ 24). Never tokenized or contrast-audited. |
 | `accent` (optional, default = palette) | accent entries + `accentAreaRatio`/`accentHueCount`; neutrals stay from `palette` (≤ 12 colors) |
 | `typography` | `typography.*`, `layout.measureChars`, `layout.measureScript`, `slop.defaultFontPrimary` |
 | `spacing` | `spacing.*` |
