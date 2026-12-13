@@ -1,6 +1,7 @@
 # Design DNA Studio — SPEC (Phase 1)
 
-> Status: Draft v0.1 (2026-12-12). Phase 1 = this spec + `CLAUDE.md`. Implementation starts in Phase 2.
+> Status: v0.3 (2026-12-13). Phase 1 = spec, Phase 2 = MVP (CLI/API/viewer), Phase 3 = MCP server, Design Arena,
+> contrast check (§3.9–3.11).
 
 ## 1. Goal
 
@@ -18,7 +19,7 @@ explicit negative constraint that a script can check.
 |---|-------|----------|----------------------|
 | 1 | Reference input | **Public URLs only** | Real DOM + computed styles give exact px values. Local HTML is a cheap later add (`file://`). Screenshots alone cannot yield exact px. |
 | 2 | Visual critique | **Deterministic diff report + screenshots + VLM prompt file. No API calls.** | Zero cost, reproducible, testable. Claude Code itself is the "eye" in the loop. Claude API auto-critique is Phase 2+. |
-| 3 | Outputs | **`design-dna.json`, `tokens.css`, `.claude/rules/design.md`** | Minimal surface. Tailwind preset / MCP server are out of scope. |
+| 3 | Outputs | **`design-dna.json`, `tokens.css`, `.claude/rules/design.md`** | Minimal surface. Tailwind preset is out of scope; MCP server added in Phase 3 (§3.9). |
 | 4 | MVP priority | **Thin vertical slice: extract → compile → critique (localhost)** | Every DoD item is runnable end-to-end. |
 | 5 | Entry point | **CLI + HTTP API are the core; React UI is a thin read-only viewer** | CLI exit codes make it usable from scripts, hooks, and Claude Code. |
 
@@ -99,6 +100,7 @@ Loop protocol (documented in generated `.claude/rules/design.md`):
 | `space.on-grid-ratio` | page on-grid ratio < DNA ratio − 0.1 | error |
 | `shape.radius-set` | radius not in DNA set (± 1px) | warn |
 | `shape.shadow-variants` | distinct shadows > DNA count + 1 | warn |
+| `a11y.contrast` | own text vs. backdrop below WCAG AA: 4.5:1, large text (≥ 24px, or ≥ 18.66px bold) 3:1 (see 3.11) | error for body text (≥ 30 chars, not heading/control), warn otherwise |
 | `layout.measure` | median measure outside the script band (Latin 45–90 chars, CJK 20–45 full-width chars), narrowed to ≤ DNA × 1.2 and widened to ≥ DNA ÷ 1.2 when the DNA has the same script (always min ≤ max) | warn |
 | `slop.*` | any Anti-Slop constraint in `antiSlop[]` violated | per constraint |
 
@@ -138,11 +140,54 @@ Merged into every DNA unless the reference itself measurably uses the pattern (t
 - No API keys are needed in MVP. `.env.local` is reserved for Phase 2 (Claude API); never committed,
   never logged. `.env.example` lists names only.
 
+### 3.9 MCP server (Phase 3)
+
+`npm run mcp` (dev) or `node dist/server/mcp/main.js` (after `npm run build`): stdio MCP server built on
+`@modelcontextprotocol/server`. It `chdir`s to the studio directory (`DNA_STUDIO_DIR`, default the package root), so
+data stays in `<studio>/.dna` whichever project calls it. Every returned file is `{ path, absPath }`: `path` relative to
+the studio root (as in reports), `absPath` for the caller's Read tool. stdout carries JSON-RPC only (logs → stderr).
+
+| Tool | Input | Output |
+|------|-------|--------|
+| `extract_dna` | `urls: string[1..5]`, `names?: string[]`, `viewport?` | `results[]: { url, dnaId, ok, error?, files {dna, tokensCss, designMd}, summary, ms }`; one DNA per URL, written to `.dna/refs/<dnaId>/{design-dna.json,tokens.css,design.md}`. A failing URL does not fail the others. |
+| `get_design_rules` | `projectOrDnaId` (DNA id, Arena id, or design-dna.json path) | `{ dnaId, files, summary, tokensCss, designMd }` (recompiled from the DNA) |
+| `run_critic` | `targetUrl` (http(s)/file), `dnaId`, `viewport?` | `{ runId, verdict, exitCode, score, counts, delta, violations (≤ 20), violationsTotal, images[], reportMd, critiquePrompt, next }` |
+
+Errors (unknown DNA, bad URL, browser failure) are MCP tool errors (`isError`), never a crashed server.
+
+### 3.10 Design Arena (Phase 3)
+
+Same DNA + same content, different compositions, compared side by side. Data in `.dna/arenas/<id>/`:
+`arena.json` (input, `ArenaSpec`), `tokens.css`, `variants/<variantId>/index.html` (built-in layouts),
+`runs/<runId>/` (critique runs; `latest.json` is **not** updated), `result.json` (`ArenaResult`). Schemas:
+`src/arena/schema.ts` (`schemaVersion` 1).
+
+- Variants: built-in `editorial-2col`, `asymmetric-split`, `type-led` (rendered from the content using only the
+  DNA's tokens: no raw colors/sizes/spacing, no centering, gradients or shadows; muted text only if it meets AA),
+  or `{ id, url }` for any page built elsewhere.
+- Each variant is critiqued at PC (default 1440×900) and SP (390×844). A run narrower than 768px against a ≥ 1024px
+  DNA downgrades `type.jump-ratio` and `layout.measure` to warn (desktop-calibrated).
+- Variant score = mean of PC and SP scores. `ranking`: score desc, errors asc, id. `selected` is set from the
+  viewer ("Adopt") and kept across re-runs while the variant exists.
+- Entry points: `npm run dna -- arena <arena.json>` or `-- arena --id <id> --dna <dnaId> [--content <json>]`
+  (default content `examples/arena-content.json`); API `GET /api/arenas`, `GET /api/arenas/:id`,
+  `POST /api/arenas {id, ref, content?}`, `POST /api/arenas/:id/run`, `POST /api/arenas/:id/select {variantId|null}`;
+  viewer "Arena" section with PC/SP toggle, scores, violations and Adopt.
+
+### 3.11 Contrast check (Phase 3)
+
+The collector records, for each element with own text, the background colors from the element up to the first
+opaque one (`bgChain`) and whether a `background-image` comes first (`bgImage`). The backdrop is that chain
+composited over white. When the CSS verdict fails, or a background image is involved, the backdrop is re-measured
+from the screenshot (most frequent color inside the text box), so text over positioned media (hero video/img
+layers that are not ancestors) is not a false positive. The check is absolute (WCAG), not relative to the DNA, so a
+reference that fails AA also fails its own critique.
+
 ## 4. Out of scope (MVP)
 
 - Local HTML / screenshot input; authenticated or bot-protected pages.
 - Claude API (or any VLM) auto-critique; image similarity metrics (SSIM etc.).
-- Tailwind preset, Figma, MCP server.
+- Tailwind preset, Figma. (MCP server: added in Phase 3, §3.9.)
 - Multiple viewports / responsive DNA; dark mode; motion/animation DNA.
 - Merging multiple references into one DNA.
 - Mapping violations back to source files (selector + snippet only).
@@ -262,7 +307,8 @@ Analyzers and checks are **pure functions** over collected data (`CollectedPage`
 unit-tested without a browser. Only `extract/browser.ts` and `collect.ts` touch Playwright.
 
 Dependencies (intended, keep to this list): `playwright`, `zod`, `hono`, `@hono/node-server`, `pngjs`,
-`react`, `react-dom`, `vite`, `@vitejs/plugin-react`, `typescript`, `tsx`, `vitest`, `@biomejs/biome`.
+`react`, `react-dom`, `vite`, `@vitejs/plugin-react`, `typescript`, `tsx`, `vitest`, `@biomejs/biome`,
+`@modelcontextprotocol/server` (Phase 3, approved 2026-12-13).
 
 ## 7. Definition of Done
 
@@ -289,3 +335,12 @@ Dependencies (intended, keep to this list): `playwright`, `zod`, `hono`, `@hono/
 7. Loop dogfood: Claude Code fixes `slop.html` copy to exit 0 using only `report.md` + images, ≤ 5 runs.
 8. `compile` output: every `tokens.css` custom property resolves to a non-empty computed value when
    loaded in Chromium (e2e), and `design.md` < 120 lines.
+
+### Phase 3
+1. `npm run lint`, `typecheck`, `test`, `test:e2e`, `build` pass.
+2. Unit tests: MCP tools over an in-memory transport (list, each tool, errors), Arena layouts (tokens only,
+   escaping), spec/ranking/selection, API endpoints, contrast math and check.
+3. E2E: contrast fixture (light body text → error; text over positioned media / background image → no violation);
+   Arena with the three layouts at PC/SP in Chromium; MCP server spawned over stdio: `extract_dna` →
+   `get_design_rules` → `run_critic` (fail on slop.html, delta on rerun, pass on pro.html).
+

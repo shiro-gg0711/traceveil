@@ -1,5 +1,7 @@
-// CLI: npm run dna -- <extract|compile|critique> …
+// CLI: npm run dna -- <extract|compile|critique|arena> …
+import { readFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
+import { defaultArenaSpec, readContent, runArena } from './arena/index.js';
 import { runCompile } from './compile/index.js';
 import { parseViewport, repoRelative } from './core/fs.js';
 import { runCritique } from './critique/index.js';
@@ -9,6 +11,8 @@ const USAGE = `Usage:
   npm run dna -- extract <url> --name <ref> [--viewport 1440x900] [--json]
   npm run dna -- compile <design-dna.json> --out <dir> [--json]
   npm run dna -- critique <url> --dna <design-dna.json> [--viewport 1440x900] [--json]
+  npm run dna -- arena <arena.json> [--json]
+  npm run dna -- arena --id <arena> --dna <dnaId> [--content examples/arena-content.json] [--json]
 
 Common: --root <dir> (default .dna)
 critique exit codes: 0 pass, 1 error-severity violations, 2 tool error`;
@@ -19,6 +23,8 @@ async function main(argv: string[]): Promise<number> {
     allowPositionals: true,
     options: {
       name: { type: 'string' },
+      id: { type: 'string' },
+      content: { type: 'string' },
       out: { type: 'string' },
       dna: { type: 'string' },
       viewport: { type: 'string' },
@@ -81,6 +87,34 @@ async function main(argv: string[]): Promise<number> {
         },
       );
       return r.exitCode;
+    }
+    case 'arena': {
+      const spec = target
+        ? JSON.parse(await readFile(target, 'utf8'))
+        : values.id && values.dna
+          ? defaultArenaSpec(
+              values.id,
+              values.dna,
+              await readContent(values.content ?? 'examples/arena-content.json'),
+            )
+          : null;
+      if (!spec) throw new Error('arena needs <arena.json>, or --id and --dna (a DNA id)');
+      const r = await runArena({ spec, root: values.root });
+      const byId = new Map(r.variants.map((v) => [v.id, v]));
+      print(
+        [
+          `arena ${r.arenaId} (DNA ${r.dnaId}) — best first:`,
+          ...r.ranking.map((id, i) => {
+            const v = byId.get(id);
+            if (!v) return id;
+            const s = (x: typeof v.pc) => `${x.score} (${x.counts.error}E/${x.counts.warn}W)`;
+            return `${i + 1}. ${v.id.padEnd(18)} score ${v.score}  PC ${s(v.pc)}  SP ${s(v.sp)}`;
+          }),
+          `result: ${repoRelative(`${values.root ?? '.dna'}/arenas/${r.arenaId}/result.json`)}`,
+        ].join('\n'),
+        r,
+      );
+      return 0;
     }
     default:
       console.error(`unknown command "${cmd}"\n\n${USAGE}`);

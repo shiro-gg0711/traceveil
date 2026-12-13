@@ -21,6 +21,7 @@ reference https://fixture.test/pro.html. Recompile instead of editing. Tokens: \
 - Distinct box-shadows ≤ 1.
 - Text measure: median 45–67.7 chars/line (reference 56.4, latin; \`--measure\` is in ch).
 - Content max width 1104px.
+- Text contrast (WCAG AA): ≥ 4.5:1, large text (≥ 24px or ≥ 18.66px bold) ≥ 3:1. Error for body text, warn for short UI text.
 
 ## Never (Anti-Slop)
 

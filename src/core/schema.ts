@@ -45,6 +45,10 @@ export const CollectedElement = z.object({
   measure: z.number().nullable(), // chars per line for multi-line text blocks (p, li, …), else null
   cjkRatio: ratio, // share of CJK characters in the measured text (full text for measured blocks, else own text)
   emojiCount: z.number().int().nonnegative(), // emoji glyphs in the full own text (not truncated)
+  // Text elements only: background colors from the element up to the first opaque one (top-down);
+  // bgImage when a background-image is hit first (then the screenshot decides the backdrop).
+  bgChain: z.array(z.string()),
+  bgImage: z.boolean(),
 });
 export type CollectedElement = z.infer<typeof CollectedElement>;
 

@@ -1,3 +1,4 @@
+import type { ArenaResult, ArenaSpec } from '../../src/arena/schema';
 import type { CritiqueReport, DesignDna } from '../../src/core/schema';
 
 export interface RefSummary {
@@ -26,6 +27,19 @@ export interface RunDetail {
   reportMd: string;
 }
 
+export interface ArenaSummary {
+  id: string;
+  dnaId: string;
+  variants: number;
+  createdAt: string | null;
+  best: string | null;
+  selected: string | null;
+}
+export interface ArenaDetail {
+  spec: ArenaSpec;
+  result: ArenaResult | null;
+}
+
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, init);
   const body = await res.json();
@@ -46,6 +60,12 @@ export const api = {
   run: (id: string) => call<RunDetail>(`/api/runs/${encodeURIComponent(id)}`),
   extract: (url: string, name: string) => call<{ name: string }>('/api/extract', post({ url, name })),
   critique: (url: string, ref: string) => call<{ runId: string }>('/api/critique', post({ url, ref })),
+  arenas: () => call<ArenaSummary[]>('/api/arenas'),
+  arena: (id: string) => call<ArenaDetail>(`/api/arenas/${encodeURIComponent(id)}`),
+  createArena: (id: string, ref: string) => call<ArenaResult>('/api/arenas', post({ id, ref })),
+  rerunArena: (id: string) => call<ArenaResult>(`/api/arenas/${encodeURIComponent(id)}/run`, post({})),
+  selectVariant: (id: string, variantId: string | null) =>
+    call<ArenaResult>(`/api/arenas/${encodeURIComponent(id)}/select`, post({ variantId })),
 };
 
 /** Repo-relative artifact path → URL served by the API. */

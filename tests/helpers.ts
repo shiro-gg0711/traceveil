@@ -34,6 +34,8 @@ export function el(p: Partial<CollectedElement> = {}): CollectedElement {
     measure: null,
     cjkRatio: 0,
     emojiCount: 0,
+    bgChain: [],
+    bgImage: false,
     ...p,
   };
 }
@@ -45,6 +47,8 @@ export const text = (t: string, p: Partial<CollectedElement> = {}) =>
     textLength: t.length,
     cjkRatio: cjkRatio(t),
     emojiCount: emojiCount(t),
+    // Own opaque background is the backdrop; otherwise the white canvas (override via bgChain).
+    bgChain: p.backgroundColor && !p.backgroundColor.endsWith(', 0)') ? [p.backgroundColor] : [],
     ...p,
   });
 

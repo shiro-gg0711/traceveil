@@ -169,3 +169,42 @@ export function histogram(img: Img, stride = 2, minShare = 0.00002): PixelBin[] 
   }
   return out.sort((a, b) => b.count - a.count || a.hex.localeCompare(b.hex));
 }
+
+/**
+ * Most frequent color inside `r` (5-bit-per-channel bins, averaged within the winning bin), or null
+ * when the rect is outside the image. Text strokes are a minority of a text box, so this is the
+ * backdrop the text is drawn on (also over photos, gradients and video frames).
+ */
+export function dominantColor(img: Img, r: Rect): { r: number; g: number; b: number } | null {
+  const x0 = Math.max(0, Math.floor(r.x));
+  const y0 = Math.max(0, Math.floor(r.y));
+  const x1 = Math.min(img.width, Math.ceil(r.x + r.w));
+  const y1 = Math.min(img.height, Math.ceil(r.y + r.h));
+  if (x1 <= x0 || y1 <= y0) return null;
+  const bins = new Map<number, [number, number, number, number]>();
+  const stride = (x1 - x0) * (y1 - y0) > 40_000 ? 2 : 1;
+  for (let y = y0; y < y1; y += stride) {
+    for (let x = x0; x < x1; x += stride) {
+      const i = (y * img.width + x) * 4;
+      const [cr, cg, cb] = [img.data[i] ?? 0, img.data[i + 1] ?? 0, img.data[i + 2] ?? 0];
+      const key = ((cr >> 3) << 10) | ((cg >> 3) << 5) | (cb >> 3);
+      const bin = bins.get(key) ?? [0, 0, 0, 0];
+      bin[0] += cr;
+      bin[1] += cg;
+      bin[2] += cb;
+      bin[3]++;
+      bins.set(key, bin);
+    }
+  }
+  let best: [number, number, number, number] | null = null;
+  // Ties resolve to the lowest bin key so the result is deterministic.
+  for (const [, bin] of [...bins].sort((a, b) => a[0] - b[0])) {
+    if (!best || bin[3] > best[3]) best = bin;
+  }
+  if (!best) return null;
+  return {
+    r: Math.round(best[0] / best[3]),
+    g: Math.round(best[1] / best[3]),
+    b: Math.round(best[2] / best[3]),
+  };
+}
