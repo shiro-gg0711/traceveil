@@ -1,4 +1,5 @@
-// stdio entry: `npm run mcp` or `node dist/server/mcp/main.js`. stdout carries the protocol only.
+#!/usr/bin/env node
+// stdio entry: `npm run mcp`, `node dist/server/mcp/main.js`, or the `design-dna-mcp` bin (npx / plugin). stdout carries the protocol only.
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,8 +23,9 @@ const pkgRoot = packageRoot();
 const version = pkgRoot
   ? (JSON.parse(readFileSync(join(pkgRoot, 'package.json'), 'utf8')) as { version?: string }).version
   : undefined;
-// Studio working directory: data lives in <dir>/.dna and report paths are relative to it.
-const dir = process.env.DNA_STUDIO_DIR ?? pkgRoot ?? process.cwd();
+// Working directory = the calling project (agents launch MCP servers in the project root), so data lives in
+// <project>/.dna and apply_design_rules writes into the project. DNA_STUDIO_DIR overrides it.
+const dir = process.env.DNA_STUDIO_DIR || process.cwd();
 process.chdir(dir);
 const server = createMcpServer({}, version);
 await server.connect(new StdioServerTransport());

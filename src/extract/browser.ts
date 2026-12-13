@@ -7,6 +7,9 @@ import { COLLECT_SCRIPT } from './collect.js';
 /** Full-page screenshots are clipped to this height (px) to bound memory and output size. */
 export const MAX_CAPTURE_HEIGHT = 16000;
 const FALLBACK_CHROMIUM = '/opt/pw-browsers/chromium';
+/** Must equal the pinned `playwright` version in package.json (a unit test checks it). */
+export const PLAYWRIGHT_VERSION = '1.63.0';
+export const INSTALL_CHROMIUM = `npx -y playwright@${PLAYWRIGHT_VERSION} install chromium`;
 const FREEZE_CSS =
   '*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}';
 
@@ -20,7 +23,13 @@ export async function launch(): Promise<Browser> {
     return await chromium.launch(launchOptions());
   } catch (err) {
     if (!String(err).includes("Executable doesn't exist")) throw err;
-    return chromium.launch({ ...launchOptions(), executablePath: FALLBACK_CHROMIUM });
+    try {
+      return await chromium.launch({ ...launchOptions(), executablePath: FALLBACK_CHROMIUM });
+    } catch {
+      throw new Error(
+        `Chromium for Playwright ${PLAYWRIGHT_VERSION} is not installed. Run once on this machine: ${INSTALL_CHROMIUM}`,
+      );
+    }
   }
 }
 
