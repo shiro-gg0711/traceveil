@@ -108,7 +108,7 @@ export async function runCritique(opts: CritiqueOptions): Promise<CritiqueResult
   const viewport = opts.viewport ?? dna.source.viewport;
 
   const { page, screenshot } = await capture(opts.url, viewport);
-  const measured = analyzePage(page);
+  const measured = analyzePage(page, { allowColors: dna.color.palette.map((p) => p.hex) });
   const violations = runChecks({ page, measured, dna, tokens: buildTokens(dna) });
 
   await mkdir(runsDir, { recursive: true });

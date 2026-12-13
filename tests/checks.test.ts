@@ -28,7 +28,7 @@ describe('checks', () => {
     const vs = critique(mutate((p) => p.elements.push(text('Off palette', { color: 'rgb(17, 24, 39)' }))));
     const v = vs.find((x) => x.check === 'color.off-palette');
     expect(v?.severity).toBe('error');
-    expect(v?.fix).toBe('color: #111827 → var(--color-text) (#1a1a1a)');
+    expect(v?.fix).toBe('color: #111827 → var(--color-text-primary) (#1a1a1a)');
   });
 
   it('color.off-palette accepts allowedColors but still flags other colors', () => {
@@ -36,7 +36,7 @@ describe('checks', () => {
       ...dna,
       color: {
         ...dna.color,
-        allowedColors: [{ hex: '#111827', role: 'text' as const, areaRatio: 0, usageCount: 1 }],
+        allowedColors: [{ hex: '#111827', role: 'text-muted' as const, areaRatio: 0, usageCount: 1 }],
       },
     };
     const p = mutate((x) =>

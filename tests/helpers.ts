@@ -1,4 +1,5 @@
 import type { CollectedElement, CollectedPage } from '../src/core/schema.js';
+import { cjkRatio, emojiCount } from '../src/core/text.js';
 
 let counter = 0;
 
@@ -31,12 +32,21 @@ export function el(p: Partial<CollectedElement> = {}): CollectedElement {
     borderRadius: 0,
     boxShadow: 'none',
     measure: null,
+    cjkRatio: 0,
+    emojiCount: 0,
     ...p,
   };
 }
 
 export const text = (t: string, p: Partial<CollectedElement> = {}) =>
-  el({ tag: 'p', text: t.slice(0, 40), textLength: t.length, ...p });
+  el({
+    tag: 'p',
+    text: t.slice(0, 40),
+    textLength: t.length,
+    cjkRatio: cjkRatio(t),
+    emojiCount: emojiCount(t),
+    ...p,
+  });
 
 export function page(elements: CollectedElement[], p: Partial<CollectedPage> = {}): CollectedPage {
   return {

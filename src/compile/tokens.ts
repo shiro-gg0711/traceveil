@@ -125,7 +125,13 @@ export function buildTokens(dna: DesignDna): Token[] {
       num: dna.layout.contentMaxWidth,
     });
   }
-  out.push({ name: '--measure', value: `${Math.round(dna.layout.measureChars || 66)}ch`, group: 'layout' });
+  // CJK measures count full-width characters (1 char = 1em); Latin uses ch (width of "0").
+  const unit = dna.layout.measureScript === 'cjk' ? 'em' : 'ch';
+  out.push({
+    name: '--measure',
+    value: `${Math.round(dna.layout.measureChars || 66)}${unit}`,
+    group: 'layout',
+  });
   return out;
 }
 

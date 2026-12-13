@@ -9,7 +9,7 @@
       },
       {
         "hex": "#1a1a1a",
-        "role": "text",
+        "role": "text-primary",
         "areaRatio": 0.0117,
         "usageCount": 13
       },
@@ -21,7 +21,7 @@
       },
       {
         "hex": "#4a4a48",
-        "role": "text",
+        "role": "text-muted",
         "areaRatio": 0.0031,
         "usageCount": 5
       },
@@ -99,7 +99,8 @@
   },
   "layout": {
     "contentMaxWidth": 1104,
-    "measureChars": 56.4
+    "measureChars": 56.4,
+    "measureScript": "latin"
   },
   "slop": {
     "purpleGradientAreaRatio": 0,
@@ -108,7 +109,7 @@
     "emojiIconCount": 0,
     "defaultFontPrimary": 0
   },
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "source": {
     "url": "https://fixture.test/pro.html",
     "capturedAt": "2026-12-12T00:00:00.000Z",
@@ -125,7 +126,7 @@
   "antiSlop": [
     {
       "id": "slop.gradient-purple",
-      "description": "No linear-gradient with a stop hue in 250-300deg (OKLCH) covering more than 5% of the page",
+      "description": "No gradient with a stop hue in 272-320deg (OKLCH, indigo to purple) covering more than 5% of the page; reference palette colors are exempt",
       "metric": "slop.purpleGradientAreaRatio",
       "op": "<=",
       "value": 0.05,
@@ -170,7 +171,7 @@
     },
     {
       "id": "slop.emoji-icons",
-      "description": "No emoji characters used as icons in headings or buttons",
+      "description": "No emoji glyphs in any visible text (headings, buttons, cards, labels, lists)",
       "metric": "slop.emojiIconCount",
       "op": "<=",
       "value": 0,

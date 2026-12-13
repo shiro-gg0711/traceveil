@@ -2,6 +2,8 @@
 // (e.g. esbuild's __name) that do not exist inside the page.
 // Returns everything of CollectedPage except `url`, `viewport` and `pixels`.
 
+import { CJK_SOURCE, EMOJI_SOURCE } from '../core/text.js';
+
 export const MAX_ELEMENTS = 8000;
 
 export const COLLECT_SCRIPT = String.raw`(() => {
@@ -9,6 +11,14 @@ export const COLLECT_SCRIPT = String.raw`(() => {
   const num = (v) => { const n = parseFloat(v); return Number.isFinite(n) ? n : 0; };
   const SKIP = new Set(['script','style','noscript','template','head','meta','link','title','br','wbr','option','source','track','param']);
   const ws = (s) => s.replace(/\s+/g, ' ').trim();
+  const CJK = new RegExp(${JSON.stringify(CJK_SOURCE)}, 'gu');
+  const EMOJI = new RegExp(${JSON.stringify(EMOJI_SOURCE)}, 'gu');
+  const cjkRatio = (t) => {
+    const chars = t.replace(/\s+/g, '');
+    if (!chars) return 0;
+    const n = (chars.match(CJK) || []).length;
+    return Math.round((n / [...chars].length) * 1000) / 1000;
+  };
 
   const selectorOf = (el) => {
     if (el === document.documentElement) return 'html';
@@ -116,8 +126,11 @@ export const COLLECT_SCRIPT = String.raw`(() => {
     const bIdx = bw.findIndex((w) => w > 0);
 
     let measure = null;
+    let cjkText = ownText(el);
     if (/^(p|li|blockquote|dd|figcaption)$/.test(tag) && textLength > 0) {
-      measure = measureOf(el, ws(el.textContent || '').length);
+      const full = ws(el.textContent || '');
+      measure = measureOf(el, full.length);
+      if (measure !== null) cjkText = full;
     }
 
     out.push({
@@ -147,6 +160,8 @@ export const COLLECT_SCRIPT = String.raw`(() => {
       borderRadius: radiusPx(cs, r.width, r.height),
       boxShadow: cs.boxShadow,
       measure,
+      cjkRatio: cjkRatio(cjkText),
+      emojiCount: (ownText(el).match(EMOJI) || []).length,
     });
   }
 
